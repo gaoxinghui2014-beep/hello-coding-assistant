@@ -30,6 +30,7 @@ scripts\ssp\package-all.bat [target] -o <output-root>
 - `-o`：输出根目录，默认 `<repo>\release`
 - 输出目录：`<output-root>\codewhale-<timestamp>\`
 - 日志：`<repo>\logs\package-<timestamp>-<stage>.log`
+- `cargo build` 的实时输出会同时显示在控制台并追加到 `logs\package-<timestamp>-cli.log`
 
 常用环境变量：
 

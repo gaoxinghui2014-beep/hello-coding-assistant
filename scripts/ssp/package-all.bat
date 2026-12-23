@@ -161,7 +161,8 @@ rem ----------------------------------------------------------------
 :build_cli
 if defined CODEWHALE_PACKAGE_BIN goto :build_cli_prebuilt
 echo [cli] cargo build --profile %PROFILE% --locked -p codewhale-cli ...
-cargo build --profile %PROFILE% --locked -p codewhale-cli >> "%CLILOG%" 2>&1
+echo [cli] live output is also written to: %CLILOG%
+powershell -NoProfile -Command "$log='%CLILOG%'; $enc=New-Object System.Text.UTF8Encoding($false); cargo build --profile %PROFILE% --locked -p codewhale-cli 2>&1 | ForEach-Object { if ($_.Exception) { $line = $_.Exception.Message } else { $line = [string]$_ }; Write-Host $line; [System.IO.File]::AppendAllText($log, $line + [Environment]::NewLine, $enc) }; exit $LASTEXITCODE"
 if errorlevel 1 (
     call :step_failed "%CLILOG%" "cli cargo build"
     exit /b 1
