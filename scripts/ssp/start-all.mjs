@@ -66,7 +66,13 @@ const BRIDGES = {
   weixin: { dir: 'weixin-bridge', required: [] },
 }
 
-const opts = parseArgs(process.argv.slice(2))
+let opts
+try {
+  opts = parseArgs(process.argv.slice(2))
+} catch (error) {
+  console.error(`[start-all][ERROR] ${error.message}`)
+  process.exit(1)
+}
 if (opts.help) {
   usage()
   process.exit(0)
@@ -378,6 +384,7 @@ function step(label, command, args, cwd = ROOT) {
 }
 
 async function cleanupStarted() {
+  if (state.components.length === 0) return
   for (const component of state.components) {
     stopPid(component.pid)
   }

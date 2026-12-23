@@ -1,4 +1,4 @@
-# SSC 整体打包 / 启动 / 停止脚本
+# SSP 整体打包 / 启动 / 停止脚本
 
 目录：`scripts/ssp/`
 
@@ -36,6 +36,7 @@ scripts\ssp\package-all.bat [target] -o <output-root>
 | 变量 | 说明 |
 | --- | --- |
 | `CODEWHALE_PROFILE` | `release`（默认）或 `dist`（发布级 LTO，耗时很长） |
+| `CODEWHALE_PACKAGE_BIN` | 指定已有的 `codewhale.exe`，跳过 `cargo build`（便于本地/CI 复用产物） |
 | `SKIP_GATES=1` | 跳过 `cargo fmt --all -- --check` |
 | `SKIP_NPM=1` / `SKIP_BRIDGES=1` / `SKIP_EXTENSION=1` | `all` 时跳过对应组件 |
 

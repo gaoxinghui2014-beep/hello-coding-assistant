@@ -160,6 +160,7 @@ scripts/**/__pycache__/
 .uv-tools/
 issues/
 logs/
+release/
 notes/
 benchmark_results/
 

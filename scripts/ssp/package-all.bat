@@ -17,6 +17,7 @@ rem  Output : <output-root>\codewhale-<timestamp>\
 rem  Logs   : <repo>\logs\package-<timestamp>-<target>.log
 rem
 rem  Env    : CODEWHALE_PROFILE=release|dist (default release)
+rem           CODEWHALE_PACKAGE_BIN=path to a prebuilt codewhale.exe (skips cargo build)
 rem           SKIP_GATES=1 skips cargo fmt gate
 rem           SKIP_NPM=1 skips npm wrappers (all)
 rem           SKIP_BRIDGES=1 skips chat bridges (all)
@@ -119,6 +120,8 @@ call :build_cli
 if errorlevel 1 goto :fail
 call :collect_runtime
 if errorlevel 1 goto :fail
+call :write_readme
+if errorlevel 1 goto :fail
 call :write_checksums
 if errorlevel 1 goto :fail
 goto :done
@@ -146,6 +149,8 @@ if /i "%SKIP_EXTENSION%"=="1" (
     call :build_extension
     if errorlevel 1 goto :fail
 )
+call :write_readme
+if errorlevel 1 goto :fail
 call :write_checksums
 if errorlevel 1 goto :fail
 goto :done
@@ -154,6 +159,7 @@ rem ----------------------------------------------------------------
 rem  cli: codewhale.exe + cod.exe shim
 rem ----------------------------------------------------------------
 :build_cli
+if defined CODEWHALE_PACKAGE_BIN goto :build_cli_prebuilt
 echo [cli] cargo build --profile %PROFILE% --locked -p codewhale-cli ...
 cargo build --profile %PROFILE% --locked -p codewhale-cli >> "%CLILOG%" 2>&1
 if errorlevel 1 (
@@ -161,6 +167,13 @@ if errorlevel 1 (
     exit /b 1
 )
 set "BIN=target\%PROFILE%\codewhale.exe"
+goto :build_cli_copy
+
+:build_cli_prebuilt
+set "BIN=%CODEWHALE_PACKAGE_BIN%"
+echo [cli] using prebuilt binary: %BIN%
+
+:build_cli_copy
 if not exist "%BIN%" (
     echo [cli][ERROR] %BIN% not found >> "%CLILOG%"
     call :step_failed "%CLILOG%" "cli binary missing"
@@ -184,9 +197,7 @@ rem  runtime metadata: docs, license, launchers, VERSION.txt
 rem ----------------------------------------------------------------
 :collect_runtime
 set "VERSION="
-powershell -NoProfile -Command "(Select-String -Path 'Cargo.toml' -Pattern '^version\s*=\s*\"([^\"]+)\"' | Select-Object -First 1).Matches.Groups[1].Value" > "%OUT%\.version.tmp" 2>nul
-if exist "%OUT%\.version.tmp" set /p VERSION=<"%OUT%\.version.tmp"
-if exist "%OUT%\.version.tmp" del "%OUT%\.version.tmp" >nul 2>nul
+for /f "tokens=2 delims== " %%i in ('findstr /B /C:"version = " Cargo.toml') do if not defined VERSION set "VERSION=%%~i"
 if not defined VERSION set "VERSION=unknown"
 set "GIT_SHA=unknown"
 for /f %%i in ('git rev-parse --short HEAD 2^>nul') do set "GIT_SHA=%%i"
@@ -201,6 +212,14 @@ for %%f in (INSTALL.md RUNTIME_API.md WEB.md OPERATIONS_RUNBOOK.md CONFIGURATION
 )
 if exist "scripts\ssp\templates\release-start.bat" copy /y "scripts\ssp\templates\release-start.bat" "%OUT%\start.bat" >nul
 if exist "scripts\ssp\templates\release-stop.bat" copy /y "scripts\ssp\templates\release-stop.bat" "%OUT%\stop.bat" >nul
+if not exist "%OUT%\start.bat" (
+    echo [runtime][ERROR] scripts\ssp\templates\release-start.bat missing
+    exit /b 1
+)
+if not exist "%OUT%\stop.bat" (
+    echo [runtime][ERROR] scripts\ssp\templates\release-stop.bat missing
+    exit /b 1
+)
 
 > "%OUT%\VERSION.txt" echo hello-coding-assistant
 >> "%OUT%\VERSION.txt" echo version=%VERSION%
@@ -208,6 +227,13 @@ if exist "scripts\ssp\templates\release-stop.bat" copy /y "scripts\ssp\templates
 >> "%OUT%\VERSION.txt" echo packaged_at=%TS%
 >> "%OUT%\VERSION.txt" echo git_commit=%GIT_SHA%
 
+echo [runtime] docs + launchers OK
+exit /b 0
+
+rem ----------------------------------------------------------------
+rem  README-package.txt (after all components are assembled)
+rem ----------------------------------------------------------------
+:write_readme
 (
 echo Codewhale package
 echo.
@@ -229,7 +255,6 @@ echo.
 echo start.bat reads .codewhale-runtime-token or generates one and writes
 echo .codewhale-server.pid plus logs\server.log.
 ) > "%OUT%\README-package.txt"
-echo [runtime] docs + launchers OK
 exit /b 0
 
 rem ----------------------------------------------------------------
@@ -262,7 +287,7 @@ if not exist "integrations" (
     exit /b 0
 )
 echo [bridges] copy integrations and install production dependencies ...
-robocopy "integrations" "%OUT%\integrations" /E /XD node_modules /NFL /NDL /NJH /NJS /NP >> "%BRLOG%" 2>&1
+robocopy "integrations" "%OUT%\integrations" /E /XD node_modules /XF .env .env.local .env.development .env.production /NFL /NDL /NJH /NJS /NP >> "%BRLOG%" 2>&1
 if errorlevel 8 (
     call :step_failed "%BRLOG%" "integrations copy"
     exit /b 1
@@ -278,7 +303,7 @@ exit /b 0
 :install_bridge
 set "BDIR=%~1"
 set "BNAME=%~2"
-echo [bridges] npm prod deps: %BNAME ...
+echo [bridges] npm prod deps: %BNAME% ...
 pushd "%BDIR%"
 if exist "package-lock.json" (
     cmd /c npm ci --omit=dev --ignore-scripts --no-audit --no-fund >> "%BRLOG%" 2>&1
@@ -288,7 +313,7 @@ if exist "package-lock.json" (
 set "BR_RC=%ERRORLEVEL%"
 popd
 if not "%BR_RC%"=="0" (
-    call :step_failed "%BRLOG%" "bridge %BNAME dependency install"
+    call :step_failed "%BRLOG%" "bridge %BNAME% dependency install"
     exit /b 1
 )
 exit /b 0
@@ -346,11 +371,13 @@ rem ----------------------------------------------------------------
 rem  helpers
 rem ----------------------------------------------------------------
 :check_tools
+if defined CODEWHALE_PACKAGE_BIN goto :check_tools_skip_cargo
 where cargo >nul 2>&1
 if errorlevel 1 (
     echo [package][ERROR] cargo not found in PATH
     exit /b 1
 )
+:check_tools_skip_cargo
 if /i "%PART%"=="bridges" goto :check_node
 if /i "%PART%"=="extension" goto :check_node
 if /i "%PART%"=="all" goto :check_node
@@ -451,6 +478,7 @@ echo            bridges   = integrations/* chat bridges with prod node_modules
 echo            extension = VS Code extension compile + VSIX
 echo   -o dir : output root, default ^<repo^>\release
 echo   env    : CODEWHALE_PROFILE=release^|dist (default release)
+echo            CODEWHALE_PACKAGE_BIN=prebuilt codewhale.exe (skips cargo build)
 echo            SKIP_GATES=1 skips cargo fmt gate
 echo            SKIP_NPM=1 skips npm wrappers (all)
 echo            SKIP_BRIDGES=1 skips chat bridges (all)
