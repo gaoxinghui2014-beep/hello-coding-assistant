@@ -78,5 +78,81 @@ auto-sphere-coding-assistant-app 从 Codewhale 约 **v0.8.67** 的某个分支�
 - **证据**：`docs/13-15.md`、`tui/src/composer_history.rs`、`tui/src/composer_stash.rs`、`scripts/verify-delivery-contract.py`。
 
 ### H. 运行时自愈（runtime self-healing）
-- **LoopGuard 混乱状态检测**：`docs/12` 定义卡壳/失速的检测与恢复；`wake` 唤醒沉睡引擎（重启并恢复会话）。
-- **恢复快照**：超长 turns 每 45 步持久化快照；离线队列对每次入队持久化；`/queue` 可查看/编辑待发消息。
+- **LoopGuard 混乱状态检测**：`docs/12` 定义被卡住/失速的检测与恢复；`'wake'` 唤醒沉眠引擎（重启并恢复会话）。
+- **恢复快照**：超长 turns 每 **45 s** 持久化恢复快照；离线队列每次入队即持久化；`/queue` 可查看/编辑待发消息。
+- **TUI 稳定性工程**：engine 事件 drain 每 8–16 事件 / 8 ms 让出，保持输入活性；终端输入泵在 macOS/Linux 停滞可重启；raw-mode 探测超时不泄漏 raw mode。
+- **监管架构**：workspace profile 注释明确不开 `panic = "abort"` — TUI 的 catch_unwind/spawn_supervised 需要 unwinding，单次工具调用 panic 优雅失败而非整个会话 abort。
+- **证据**：`docs/12-runtime-self-healing.md`、`tui/CHANGELOG.md`（Unreleased “TUI stability” 段）、`Cargo.toml` `profile.release` 注释。
+
+### I. 命令体系扩展与中文体验（约 80 命令 / 10 组）
+- **命令全景表**：README 命令速查表收录约 80 条命令分 10 组（核心/会话/配置/Hermes/调试/项目/技能/记忆/插件/工具），其中大量新命令：`/workflow`、`/fleet`、`/constitution`、`/rl`、`/desktop`、`/home`、`/hotan`、`/modeldb`、`/models`、`/cache`、`/balance`、`/cost`、`/tokens`、`/share`、`/restore`、`/review`、`/lsp`、`/mcp`、`/network`、`/jobs`、`/task`、`/attach`、`/memory`、`/note`、`/plugin`、`/debt`、`/translate` 等。
+- **拼音中文别名**：核心命令带拼音别名（如 `/agent=daili`、`/compact=yasuo`、`/system=xitong`、`/skills=jinengliebiao`、`/attach=fujian`、`/jobs=zuoye`），README 提供中英双语帮助。
+- **自动生成**：`scripts/gen-command-reference.py` 从 `tui/src/commands/**` 的 CommandInfo 注册表 + `tui/locales/en.json` 自动重生成命令速查表（防止文档漂移）。
+- **证据**：`README.md:162–247`、`tui/src/commands/`（`groups/traits/user_commands/user_registry`）。
+
+### J. 本地化 i18n
+- `rust-i18n 4.1` 声明式本地化：`tui/locales/en.json` 为仓库内基线；7 语言子集（en/zh-Hans/zh-Hant/ja/pt-BR/es-419/vi）在桌面端配置并在打包时并入；`/language`（持久化 `--save`）、`/translate`（输出翻译开关）命令。
+- 前端另有 `i18n.tsx + locales/`；`frontend/scripts/check-i18n.mjs` 做 i18n 一致性检查。
+- **证据**：`tui/Cargo.toml:86`、`tui/locales/`、`frontend/package.json`（scripts）、`README.md:205,191`。
+
+### K. 国产 Provider 适配与成本治理
+- **开箱即用配置**：README 直接给出 **bailian（deepseek-v4-flash-0731, token-plan）** 与 **zhiru（glm-5.3, coding-plan）** 双 Provider 示例与切换写法；`provider-lake` 门面让 provider/model 选择器、hotbar、模型清单从内置目录收录。
+- **模型生态工程**：`model_catalog.rs / model_inventory.rs / model_registry.rs / model_routing.rs / model_profile.rs / request_tuning.rs / route_budget.rs / modeldb` 浏览内置模型库、`/models` 从活动 API 拉取实时模型 ID。
+- **成本与缓存可观测**：`/cost`（会话成本）、`/balance`（账户余额）、`/tokens`、`/cache`（DeepSeek 前缀缓存命中率统计）；`count/inspect/stats/zones/warmup`；`prefx_cache.rs`、`pricing.rs`、`limiter.rs`、`llm_response_cache.rs`。
+- **证据**：`README.md:261–298`、`tui/src/provider_lake.rs` 等模块、`README.md:222–224,226–231`。
+
+### L. 工作流引擎演进（workflow-js）
+- **JS 虚拟机取代 Python**：上卷 `workflow-py`（*pure-Rust sandboxed Monty Python scripts*）→ fork 的 `coding-assistant-workflow-js`：“Dynamic Workflow runtime: **sandboxed quickjs**” scripts that dispatch CodexAssistant subagents。
+- **架构自述**：`workspace/Cargo.toml:28–30` 特别注释 “NOT parallel: Workflow VM 保持单线程，通过 channel 桥接多线程 engine；实现含 driver/error/lib/schema/testing/vm 模块。
+
+**持久化与正确性**：workflow run 追加 `.coding-assistant/workflow-runs.json` 日志并在启动时恢复（跨重启存活）；`workflow verify` 运行后验证门，失败则 run 失败；完成轮询 fail-closed、cancel 中断 JS VM（cancel handle + abort）并阻止后续 spawn、`budget.spent()` 报告真实 manager 作用域用量。
+**证据**：`backend/workflow-js/Cargo.toml:7`、`backend/workflow-js/src/`、`tui/CHANGELOG.md`（Unreleased "Workflow" 段）。
+
+### M. 上下文压缩与代码治理（code-compact）
+- **全新 crate `coding-assistant-code-compact`**：*“Ponytail-inspired code generation compaction：注入 **#7 级决策阶梯、强度层级、安全护栏、债务跟踪规则** 到 agent 提示词，minimal code without sacrificing safety”*（`backend/code-compact/src/lib.rs`）。
+- **配套模块**：`tui/src/compaction.rs`（运行时压缩）、`context_budget.rs`、`route_budget.rs`、`prefix_cache.rs`；压缩摘要持久化进 `/v1 thread records`，engine 重载/重启后压缩上下文仍保留（#4091）。
+- **证据**：`backend/code-compact/Cargo.toml:8`、`tui/src/compaction.rs`、`tui/CHANGELOG.md`（Unreleased "Runtime compaction" 段）。
+
+### N. 多智能体 / 自动化与成本治理
+上游基准能力（sub-agents/Fleet/workflows/MCP/skills/hooks/plugins）在 fork 中得到深化：`automation_manager.rs`（自动化任务）、`task_manager.rs`、`goal_loop.rs`、`fleet/`、`worker_profile.rs`、`/sub-agents-limit`、`/jobs`、`/task`、`/network`（网络 allow/deny）、`workspace_trust.rs`（trust 白名单）、`slop_ledger.rs`、`scorecard.rs`。
+子代理治理：spawn 前校验 model/provider、缺失 usage-mode 配置时降级到可用的 Plan 设置、takeover 状态在多面板展示。
+**证据**：`tui/src/` 模块清单、`tui/CHANGELOG.md`（Unreleased "Sub-agent" 段）、README 命令表。
+
+---
+
+## 三、两端版本差异客观对照（2026‑12‑23 快照）
+| 项 | Codewhale-main（基线 0.10.6） | auto-sphere-coding-assistant-app（0.8.67） |
+| ---- | ---- | ---- |
+| CHANGELOG 原版版本 | `0.10.6 (2026‑12‑22)`；另有无内容 `(Unreleased)` | `Unreleased + 0.8.67 (2026‑07‑06) → 0.8.531 fork` 后变更集中在 Unreleased 段 |
+| release 主题（0.10.6） | Agent View (Fb/view)、session restore、共享 terminal/desktop 登录、image steering / theme import / mcp switch-account | |
+| （fork 未跟进：command-contract 外提、app-server 独立、/view 等均无） | | |
+| crate/workspace | 46 正式 crate + vendor/codewhale-ratatui + 3 portable-test crates；MSRV 1.98；toolchain 固定 1.100.0 | 11 成员（backend/+tui）；rust-version 1.88；toolchain stable |
+| 引擎架构 | 单一共享 engine（TUI/CLI/desktop 分发、headless exec、web client、ACP server、app-server 六形态） | 主 TUI（`AutoSphere-Desktop`）+ 独立 Tauri 壳 + Vite 前端 + runtime HTTP/SSE API |
+| workflow 执行器 | workflow-py（python 沙箱） | workflow-js (quickjs 沙箱) |
+| web / codewhale.net 社区站 | 社区站（Next.js 16 / React 19 / Tailwind/Stripe/Cloudflare） | 前端应用（Vite 8 / React 19 / xterm），面向本地 runtime API |
+| 生态底座 | 6 类 平台 provider、scope 扩展、telemetry-ingest/stats Workers | 无（软移除）；改为 hermes-desktop/console 配套 |
+| 工程文档 | ~100 份用户指南/RFC/reference/i18n；15 份编码设计文档（01‑15）+ safety-docs + runbook（中英双语） | |
+| 其余独有 | account-cli、cloud-facts、app-server-(protocol)、command-contract、commands、lane、net、notify、sanitize、state-、/llm-mode 双模式路由、hermes supervisor、许可证征信、打包流水线、ConPTY 验证、批量别名、prompt-history 存储 | |
+
+> 说明：上游当前（0.10.6）晚于 fork 点（0.8.67），“上游有而 fork 无”的组件（web 站、Chat 销、cloud-facts 等）多为上游 fork 点之后新增，不能简单归因于 fork 删除；fork 独有面则以本清单为准。
+
+---
+
+## 四、演进证据索引（关键文件）
+- **工程结构**：`auto-sphere-coding-assistant-app/Cargo.toml`、`tui/Cargo.toml`、`backend//Cargo.toml`、`rust-toolchain.toml`
+- **Hermes**：`README.md:9–26`、`docs/05–07–*.md`、`docs/README.md`、`tui/src/hermes_supervisor.rs`、`hermes_memory.rs`
+- **桌面**：`desktop/src-tauri/Cargo.toml`、`desktop/scripts/package-bin.js`、`docs/08–10–*.md`、`docs/safety-docs/*`
+- **前端**：`frontend/package.json`、`frontend/src/*`、`docs/11-backend-api.md`
+- **打包/授权**：`scripts/build-delivery-coding-assistant.ps1`、`scripts/make-delivery.ps1`、`scripts/license-issue.js`、`scripts/verify-license-contract.py`、`scripts/smoke-license-flow.ps1`、`scripts/verify-compact.py`、`scripts/README.md`
+- **提示词历史**：`docs/13–15–*.md`、`tui/src/composer_history.rs`、`composer_stash.rs`
+- **自愈**：`docs/12-runtime-self-healing.md`、`tui/CHANGELOG.md`
+- **命令/i18n**：`scripts/gen_command_reference.py`、`tui/src/commands/*`、`tui/locales/en.json`
+
+---
+
+## 五、评估局限与不确定项
+1. git 历史已清洗（全部 `commit --`），无法提交提交/时间线精确归因；本清单以文件树、清单文件与文档标注日期（2026‑09‑15 建库、10‑01 评估、10‑28 提示词历史、12‑14 资金加固与打包）为证据。
+2. 分叉分支基线不精确：fork 保留 0.8.67 changelog 且版本号停在 0.8.67，但上游在该版本之后仍有清理；“继承自分叉 / fork 自源”的边界以 fork 仓库存在而上游当前树不存在为准。属保守下界。
+3. 未执行构建/测试：仅静态比对，hermes/bin 的监督、许可证在 TUI 本体不强制（壳内强制）等存在细节来自源码阅读，未运行验证。
+4. 外部依赖：打包流程依赖兄弟仓库 `evolver-engine-rust`、`hermes-agent-rust-app`；缺失兄弟仓库时完整交付打包中断（scripts/README 提及的环境依赖项）。
+
