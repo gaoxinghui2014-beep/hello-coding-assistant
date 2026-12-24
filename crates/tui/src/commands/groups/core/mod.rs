@@ -15,6 +15,7 @@ mod feedback;
 mod fleet;
 #[cfg(test)]
 mod lane;
+mod llm_route;
 pub(in crate::commands) mod navigation;
 mod pin;
 mod queue;
@@ -40,6 +41,10 @@ use codewhale_commands::workflow::{AutoCmd, WorkflowCmd, WorkflowsCmd};
 pub struct CoreCommands;
 
 impl CommandGroup for CoreCommands {
+    fn id(&self) -> &'static str {
+        "core"
+    }
+
     fn commands(&self) -> &'static [Box<dyn Command>] {
         cached_command_list!(vec![
             crate::commands::core_navigation_host::registration::<0>(),
@@ -128,6 +133,14 @@ impl CommandGroup for CoreCommands {
             crate::commands::core_navigation_host::registration::<15>(),
             crate::commands::core_navigation_host::registration::<16>(),
             Box::new(ContextualCommand::from_contract::<pin::PinCmd>().expect("pin registration")),
+            Box::new(
+                ContextualCommand::from_contract::<llm_route::LlmModeCmd>()
+                    .expect("llm-mode registration"),
+            ),
+            Box::new(
+                ContextualCommand::from_contract::<llm_route::HermesUrlCmd>()
+                    .expect("hermes-url registration"),
+            ),
         ])
     }
 }

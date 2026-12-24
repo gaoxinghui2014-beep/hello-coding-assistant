@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use codewhale_localization::Locale;
 use serde_json::{Value, json};
 
@@ -5,6 +7,7 @@ use crate::tui::shell_key_routing::SHELL_BINDINGS;
 
 #[must_use]
 pub fn slash_commands() -> Value {
+    let groups = command_groups();
     let mut infos: Vec<_> = crate::commands::command_infos()
         .into_iter()
         .filter(|info| !info.is_unlisted())
@@ -20,11 +23,26 @@ pub fn slash_commands() -> Value {
                     "usage": info.usage,
                     "subcommands": info.subcommands(),
                     "description": info.description_for(Locale::En),
+                    "description_key": format!("{:?}", info.description_id),
                     "discovery": format!("{:?}", info.discovery()).to_ascii_lowercase(),
+                    "group": groups.get(info.name).copied().unwrap_or(""),
                 })
             })
             .collect(),
     )
+}
+
+fn command_groups() -> HashMap<&'static str, &'static str> {
+    crate::commands::groups::all_command_groups()
+        .iter()
+        .flat_map(|group| {
+            let id = group.id();
+            group
+                .commands()
+                .iter()
+                .map(move |command| (command.info().name, id))
+        })
+        .collect()
 }
 
 #[must_use]

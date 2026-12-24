@@ -41,6 +41,15 @@
 | G2 | 语言包：`zh-Hans/zh-Hant/ja/pt-BR/es-419/vi` 子集包是否可获取（上游 `crates/localization/locales/` 已原生含这 6 种语言，此处指 fork 的差异补丁） | 有 → 直接复用为 i18n 子集；无 → 以上游语言包为底自建 zh-Hans 差异补齐（M2 工作量 +50%） |
 | G3 | 桌面构建环境：Windows WebView2 / Linux WebKitGTK / macOS WebView + rustc 目标 | 不全 → M5 桌面壳降级为“仅后端 HTTP 形态”验证，桌面壳延后 |
 
+**决策门结果**（2026-12-24，本机 hello-coding-assistant；依据见 [落地日志](reimplementation-log.md)）
+
+| 门 | 结果 | 采取的分支 |
+| --- | --- | --- |
+| G0 | ✅ 通过：release（2026-12-23）与 debug（2026-12-24）构建均成功，`cargo test -p codewhale-cli --lib` 419 passed | — |
+| G1 | **无**：`http://127.0.0.1:8001` 不通；本机无 `hermes-agent-rust-app` / `evolver-engine-rust` | `direct-only`：M3 用本地 mock 网关完成路由层/面板/命令全量 |
+| G2 | **不适用**：上游 `crates/localization/locales/` 原生含 15 种语言包 | 复用上游语言包，只补差异 |
+| G3 | **不全**：rustc 目标与 WebView2 运行时 ✅，Tauri CLI ❌ | M5 桌面壳延后，先做“仅后端 HTTP 形态” |
+
 ---
 ## 2. 基线能力盘点与复刻映射表（核心交付物）
 > ✅ 上游 0.10.6 原生已有（证据列出）； ⚠️ 部分验证； ❌ 缺失需新建
@@ -60,23 +69,23 @@
 | H | 运行时自愈、45s 快照、wake、Ctrl+I 回滚 / Ctrl+Y 剪贴板热键、TUI zh-Hans 全集 | ⚠️ 上游 `launch_resume.rs`、`session_control_acceptance.rs`、session-export、卡死检测/唤醒需要验证 | `VERIFY-CONFIGURE` + spike 后补缺（唤醒命令/引擎重连缺失则 `BUILD`）｜P1 |
 | I | 命令体系（约 80 条、中文别名） | ✅ 上游命令组结构：`crates/tui/src/commands/` 下的 `groups/`、`traits.rs`、`user_commands.rs`、`user_registry.rs`；`constitution/fleet/workflow/mcp/debug/session_export` 等已存在；拼音别名上游已原生具备（`crates/tui/src/tui/views/help.rs` 的 `ROMANIZED_ALIASES`，如 `/agent`=`daili`、`/compact`=`yasuo`、`/jobs`=`zuoye`） | `VERIFY-CONFIGURE`：对照 fork 命令表只补缺失别名；新增中文速查表生成脚本｜P0 |
 | J | i18n 本地化、7 语言子集、`/translate`、`/language` | ⚠️ 上游 `crates/localization/locales/` 已含 15 种语言包（含 zh-Hans/zh-Hant/ja/pt-BR/es-419/vi/fr）及 `scripts/check-tui-locale-parity.py`；`/translate` 已有（`commands/groups/core/translate.rs`）；`/language` 命令上游无（语言经配置项 `locale` 设定） | `VERIFY-CONFIGURE`：复用上游语言包与 `/translate`，核对 zh-Hans 覆盖；`/language` 命令态切换按需 `ADAPT`｜P1 |
-| K | 国产 Provider、bailian、zhiru、token-plan、缓存命中率、路由预算 | ⚠️ `config.example.toml` 已含 deepseek-v4-flash（含 `deepseek-v4-flash-0731`）、GLM-5.3/5.4、`modelstudio-token-plan` / `modelstudio-coding-plan`（即百炼 Bailian / Model Studio）、`zai`（Z.ai / BigModel Coding Plan，可对应 fork 的 `zhiru`）、stepfun、moonshot；`route_budget.rs`、`prefix_cache.rs` 已有；缺 `zhiru` 别名及 `/cost` `/balance` `/tokens` `/cache` 命令 | `BUILD` 仅补缺口（provider 别名、成本/余额/缓存命中率命令），其余 `VERIFY-CONFIGURE`｜P0 |
+| K | 国产 Provider、bailian、zhiru、token-plan、缓存命中率、路由预算 | ✅ `config.example.toml` 已含 deepseek-v4-flash（含 `deepseek-v4-flash-0731`）、GLM-5.3/5.4、`modelstudio-token-plan` / `modelstudio-coding-plan`（即百炼 Bailian / Model Studio）、`zai`（Z.ai / BigModel Coding Plan，可对应 fork 的 `zhiru`）、stepfun、moonshot；`route_budget.rs`、`prefix_cache.rs` 已有；`/cost` `/balance` `/tokens` `/cache` 命令上游均已有（`crates/commands/src/debug/`） | `VERIFY-CONFIGURE`：无需动工（M1 实测确认，见 [baseline-status.md](baseline-status.md)）｜P0 |
 | L | 工作流 workflow-js（quickjs 沙箱） | ✅ 上游 workflow-py（Python 沙箱）原生已有 | `SKIP`：默认跟随上游 workflow-py；仅当 JS 脚本工作流为硬需求时 `EVALUATE`，移植 quickjs 引擎（P2，独立选项；上游 workspace 已依赖 `rquickjs`）｜— |
 | M | 上下文压缩、`code-compact`、提示词压缩摘要持久化 | ⚠️ 上游无 `code-compact` crate（提示词注入部分缺失）；已有 `crates/engine/src/compaction.rs`、`crates/runtime/src/context_budget.rs` 与 `/compact` 命令（`commands/groups/session/compact.rs`） | `BUILD`（P2）：新小 crate（纯提示词注入）；上游已有 `/compact`，仅补“强度/护栏”注入功能｜P2 |
 | N | 多智能体 / 自动化（automation、fleet、slop_ledger、scorecard） | ✅ 上游原生 `sub-agents/Fleet/workflow/task/agent_profiles`（`crates/tui/src/agent_profiles.rs`） | `VERIFY-CONFIGURE`，确认子代理上限、plan、接管状态面板｜P1 |
 | O（清单 D·移动端） | `runtime_mobile.html` 移动端页面、`remote_setup`、OAuth2、二维码 | ✅ 上游 `crates/app-server/src/runtime_mobile.html`、`crates/app-server/src/remote_setup/`，`qrcode`（app-server）/`oauth2`（engine）依赖均在 | `SKIP`｜— |
 | P（清单 E/F 的验收脚本） | 打包、交付、许可证、E2E 验收脚本 | ❌ 上游无 ConPTY PowerShell/Python 验证脚本 | `BUILD`（P1，随 E/F/G 一起）｜P1 |
 | R（清单 D·管理面板占位） | admin / 管理面板占位 | — | `SKIP`（或 P3 复用前端 feature 目录）｜— |
-| S（清单 K 的成本命令） | `/cost` `/balance` `/tokens` `/cache`（前缀缓存统计、pricing） | ⚠️ 上游有 pricing / `prefix_cache.rs` 能力，但未见 `/cost` `/balance` `/tokens` `/cache` 对应命令文件 | `VERIFY-CONFIGURE`（P2 补缺）｜P2 |
+| S（清单 K 的成本命令） | `/cost` `/balance` `/tokens` `/cache`（前缀缓存统计、pricing） | ✅ 四个命令均已有：`/cost [details]`、`/balance`、`/tokens`、`/cache [count|calls|inspect|stats|zones|warmup]`（`codewhale docs-manifest` 实测） | `SKIP`｜— |
 
 ---
 
 ## 3. 复刻范围与优先级决策表
 | 优先级 | 范围 | 预估工作量 | 交付含义 |
 | ---- | ---- | ---- | ---- |
-| **P0 核心能力** | M0 基线构建 + M1 上游能力验证 + M2 中文体验（别名/i18n 子集/命令表） + M3 Hermes 双模式（受 G1） + K 国产 provider | 约 3–4 周（15–20 人日） | 可日常使用的“直连模式”版本 + Hermes 路由骨架 |
+| **P0 核心能力** | M0 基线构建 + M1 上游能力验证 + M2 中文体验（别名/i18n 子集/命令表） + M3 Hermes 双模式（受 G1） | 约 3–4 周（15–20 人日；K 经 M1 核实无需动工、别名上游已有，实际工作量低于此数） | 可日常使用的“直连模式”版本 + Hermes 路由骨架 |
 | **P1 产品形态** | M4 提示词历史补齐 + M5 桌面壳（G3 门控）、前端适配（D） + M6 打包流水线（F）+ ConPTY/冒烟 | 约 4–5 周（20–25 人日） | 可打包交付的 TUI+桌面+网页形态 |
-| **P2 加固深化** | M7 许可证体系（E，clean-room 授权）+ M8 code-compact + workflow-js 评估 + 缓存/费用命令补缺 | 约 2–3 周（10–15 人日） | 商业化加固与工程深化 |
+| **P2 加固深化** | M7 许可证体系（E，clean-room 授权）+ M8 code-compact + workflow-js 评估 | 约 2–3 周（10–15 人日） | 商业化加固与工程深化 |
 
 > 决策规则：P1 桌面壳若 G3 阻断，P1 余项（打包/冒烟/提示词历史）不阻塞；P2 的 workflow-js 移植默认不做（L 行 SKIP），除非商业需求明确“JS 脚本”工作流。
 
@@ -156,8 +165,8 @@ pushd ./scripts; .\smoke-delivery.ps1 -DeliveryRoot delivery
 DoD：`smoke-license-flow.ps1` 输出 `Smoke passed`；签发‑替换‑校验三角可用（替换密钥必须报错）；`desktop` 壳无合法许可时拒绝自动启动（授权为硬门）。
 
 ### M8：工程深化（P2，可并行）
-任务：`code-compact` crate（压缩阶梯/强度/安全护栏/提示词注入，按功能规格重写） + `/compact` 路线（纯提示词注入）；成本/缓存命令补缺；workflow-js 移植评估（输出评估报告，默认不实施）。
-DoD：`/compact` 会话内可用且上下文压缩后 token 变化可见；`/cache` 展示前缀缓存命中率（若上游无同类命令）。
+任务：`code-compact` crate（压缩阶梯/强度/安全护栏/提示词注入，按功能规格重写） + `/compact` 路线（纯提示词注入）；workflow-js 移植评估（输出评估报告，默认不实施）。
+DoD：`/compact` 会话内可用且上下文压缩后 token 变化可见。（原“`/cache` 展示前缀缓存命中率”已由上游原生满足，见 S 行。）
 
 ---
 ## 5. 风险登记册
@@ -187,6 +196,28 @@ DoD：`/compact` 会话内可用且上下文压缩后 token 变化可见；`/cac
 5. 启动 M1 spike，产出 `baseline-status.md`（只输出验证结论与“是否动工”；不动工项直接引用为 SKIP 证据）
 
 > 关联文档：`independent-evolution-list-vs-codewhale.md`（演进事实）、`docs/README.md` 与 `docs/05-15-*.md`（fork 方需求/设计参考、按功能规格引用）、上游 `scripts/`（已存在同类脚本则优先复用）。
+
+---
+
+## 8. 落地进展（hello-coding-assistant）
+
+本表是**唯一权威的进度状态**；带日期的过程、验证证据与调整决策记在 [reimplementation-log.md](reimplementation-log.md)，M1 逐项验证结论在 [baseline-status.md](baseline-status.md)。
+基线：git tag `reimpl-baseline` → `16ca03f`。
+
+| 里程碑 | 状态 | 说明 |
+| --- | --- | --- |
+| 决策门 G0–G3 | ✅ 已判定 | 见 §1.2 “决策门结果”；G0 的 debug 构建并入 M0 |
+| M0 基线构建与冒烟 | ✅ 已完成 | debug 构建 ✅（2026-12-24 11:10，`codewhale 0.10.6 (16ca03f528e6)`）；`--model deepseek-v4-flash --help` exit 0 ✅；`cargo test -p codewhale-cli --lib` → `RUST_MIN_STACK=16777216` 下 419 passed / 0 failed ✅（不带该变量 debug 会栈溢出，属仓库既有约束） |
+| M1 上游能力验证 | ✅ 已完成 | [baseline-status.md](baseline-status.md)：静态核对 + release / debug 二进制动态核对（release 112 条命令；debug 现为 114 条）；据此修正了 K、S、I、H、G 五行的动工结论 |
+| M2 中文体验与命令体系 | ✅ 首版已完成 | 拼音别名上游已有并实测 8/8；`CommandGroup::id()` 与 `docs-manifest` 新字段已编译并通过实测（114 条命令，均含 `description_key` 与 `group`）；`scripts/gen-command-reference.py` 生成 `command-reference.zh-Hans.md` 且 `--check` 通过。交互式 TUI 里中文 help 的渲染未截图核对（无 PTY 环境），见[日志](reimplementation-log.md)第 8 节 |
+| M3 Hermes 双模式 LLM 路由 | ✅ 首版已完成（mock 网关） | G1 降级分支：`direct` + mock 网关。引擎、TUI 命令、15 语言包、文档与登记均已编译；**8 阶段冒烟全部 PASS**（DoD 写法 `pushd scripts; .\smoke-hermes-relay.ps1`：直连 / 经网关逐字节转发 / 宕机回退 / 恢复 / 直连绕过 / `CODING_ASSISTANT_LLM_MODE` 兼容 / `--llm-mode` 参数 / `[hermes] bin` 进程监督）；单测：config 6、localization 54、tui `llm_route` 4 + 命令分发/别名/帮助主题 4、engine `llm_gateway` 12 + `client::gateway` 6 + `runtime_options` 5，全部通过；feature registry 仅余基线已有的 `merch-interest` 漂移；未做：`/hermes-skills`、`/hermes-memory`（待真实网关规格）与交互式面板渲染核对（无 PTY），见[日志](reimplementation-log.md)第 9 节 |
+| M4 提示词历史补齐 | ⏳ 未开始 | 真实缺口：会话隔离布局（每会话 100 条）+ `/history` 面板 |
+| M5 桌面壳 + 前端适配 | ⏳ 未开始 | G3 不全：先做“仅后端 HTTP 形态” |
+| M6 打包流水线 + 冒烟 | ✅ 首版已完成 | `scripts/build-delivery.ps1`、`scripts/smoke-delivery.ps1`、`scripts/delivery-common.ps1`；DoD 两条命令均通过，各分支验证见 [日志](reimplementation-log.md) 第 5–6 节；许可证打包参数已预留，待 M7 |
+| M7 许可证与反逆向 | ⏳ 未开始 | clean-room |
+| M8 工程深化 | ⏳ 未开始 | `code-compact` 提示词注入 crate |
+
+状态图例：⏳ 未开始 ｜ 🔄 进行中 ｜ ✅ 已完成并验证 ｜ ⛔ 阻塞
 
 
 

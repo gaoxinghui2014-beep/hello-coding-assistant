@@ -328,6 +328,16 @@ pub(super) fn resolve_message(key: &str) -> Option<MessageId> {
         "links_docs" => MessageId::LinksDocs,
         "links_kimi_code_route_note" => MessageId::LinksKimiCodeRouteNote,
         "links_tip" => MessageId::LinksTip,
+        "cmd_llm_mode_status" => MessageId::CmdLlmModeStatus,
+        "cmd_llm_mode_usage" => MessageId::CmdLlmModeUsage,
+        "cmd_hermes_url_status" => MessageId::CmdHermesUrlStatus,
+        "cmd_hermes_url_usage" => MessageId::CmdHermesUrlUsage,
+        "cmd_hermes_url_rejected" => MessageId::CmdHermesUrlRejected,
+        "cmd_hermes_url_direct" => MessageId::CmdHermesUrlDirect,
+        "cmd_llm_route_saved" => MessageId::CmdLlmRouteSaved,
+        "cmd_llm_gateway_healthy" => MessageId::CmdLlmGatewayHealthy,
+        "cmd_llm_gateway_cooling" => MessageId::CmdLlmGatewayCooling,
+        "cmd_llm_gateway_unprobed" => MessageId::CmdLlmGatewayUnprobed,
         _ => return None,
     })
 }

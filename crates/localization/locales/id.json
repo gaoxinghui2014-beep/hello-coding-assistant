@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} pesan sebelumnya tidak ditampilkan",
   "CmdViewDescription": "Buka Tampilan Agen: semua percakapan dan worker Fleet berdampingan",
   "ConfigLabelAgentViewOnStart": "Buka Tampilan Agen saat mulai",
-  "ConfigHintAgentViewOnStart": "mulai di Tampilan Agen, bukan satu percakapan"
+  "ConfigHintAgentViewOnStart": "mulai di Tampilan Agen, bukan satu percakapan",
+  "CmdLlmModeDescription": "Tampilkan atau ganti rute LLM: langsung ke penyedia atau lewat gateway Hermes",
+  "CmdLlmModeStatus": "Mode LLM: {mode}",
+  "CmdLlmModeUsage": "Penggunaan: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Tampilkan atau atur alamat gateway LLM Hermes",
+  "CmdHermesUrlStatus": "Gateway Hermes: {url}",
+  "CmdHermesUrlUsage": "Penggunaan: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "Bukan alamat gateway yang dapat digunakan: {error}",
+  "CmdHermesUrlDirect": "Mode LLM adalah direct, jadi alamat berlaku setelah /llm-mode hermes. Tambahkan --save untuk menyimpannya.",
+  "CmdLlmRouteSaved": "Disimpan ke config.toml: {setting}",
+  "CmdLlmGatewayHealthy": "Gateway dapat dijangkau: permintaan model diteruskan lewat gateway ini.",
+  "CmdLlmGatewayCooling": "Gateway tidak dapat dijangkau: rute langsung dipakai selama {secs} detik lagi.",
+  "CmdLlmGatewayUnprobed": "Alamat gateway diatur; akan diperiksa pada permintaan model berikutnya."
 }

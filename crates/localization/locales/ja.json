@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "以前のメッセージ {count} 件は非表示",
   "CmdViewDescription": "エージェントビューを開く: すべての会話と Fleet ワーカーを並べて表示",
   "ConfigLabelAgentViewOnStart": "起動時にエージェントビューを開く",
-  "ConfigHintAgentViewOnStart": "単一の会話ではなくエージェントビューで起動します"
+  "ConfigHintAgentViewOnStart": "単一の会話ではなくエージェントビューで起動します",
+  "CmdLlmModeDescription": "LLM の経路を表示・切り替え：プロバイダーに直接接続するか Hermes ゲートウェイを経由するか",
+  "CmdLlmModeStatus": "LLM モード: {mode}",
+  "CmdLlmModeUsage": "使い方: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Hermes LLM ゲートウェイのアドレスを表示・設定します",
+  "CmdHermesUrlStatus": "Hermes ゲートウェイ: {url}",
+  "CmdHermesUrlUsage": "使い方: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "ゲートウェイ アドレスとして利用できません: {error}",
+  "CmdHermesUrlDirect": "LLM モードが direct のため、このアドレスは /llm-mode hermes の後に有効になります。--save を付けると保存できます。",
+  "CmdLlmRouteSaved": "config.toml に保存しました: {setting}",
+  "CmdLlmGatewayHealthy": "ゲートウェイに接続できました。モデルへのリクエストはここを経由します。",
+  "CmdLlmGatewayCooling": "ゲートウェイに接続できないため、あと {secs} 秒は直接接続を使用します。",
+  "CmdLlmGatewayUnprobed": "ゲートウェイ アドレスを設定しました。次のモデル リクエストで確認します。"
 }

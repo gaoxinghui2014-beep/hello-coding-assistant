@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} messages précédents masqués",
   "CmdViewDescription": "Ouvrir la vue des agents : toutes les conversations et les workers Fleet côte à côte",
   "ConfigLabelAgentViewOnStart": "Ouvrir la vue des agents au démarrage",
-  "ConfigHintAgentViewOnStart": "démarrer dans la vue des agents plutôt que dans une seule conversation"
+  "ConfigHintAgentViewOnStart": "démarrer dans la vue des agents plutôt que dans une seule conversation",
+  "CmdLlmModeDescription": "Afficher ou changer l'itinéraire LLM : direct vers le fournisseur ou via la passerelle Hermes",
+  "CmdLlmModeStatus": "Mode LLM : {mode}",
+  "CmdLlmModeUsage": "Utilisation : /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Afficher ou définir l'adresse de la passerelle LLM Hermes",
+  "CmdHermesUrlStatus": "Passerelle Hermes : {url}",
+  "CmdHermesUrlUsage": "Utilisation : /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "Adresse de passerelle inutilisable : {error}",
+  "CmdHermesUrlDirect": "Le mode LLM est direct ; l'adresse prend effet après /llm-mode hermes. Ajoutez --save pour la conserver.",
+  "CmdLlmRouteSaved": "Enregistré dans config.toml : {setting}",
+  "CmdLlmGatewayHealthy": "Passerelle joignable : les requêtes au modèle passent par elle.",
+  "CmdLlmGatewayCooling": "Passerelle injoignable : l'itinéraire direct est utilisé encore {secs} s.",
+  "CmdLlmGatewayUnprobed": "Adresse de la passerelle définie ; elle sera testée à la prochaine requête au modèle."
 }

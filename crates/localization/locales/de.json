@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} frühere Nachrichten ausgeblendet",
   "CmdViewDescription": "Agentenansicht öffnen: alle Unterhaltungen und Fleet-Worker nebeneinander",
   "ConfigLabelAgentViewOnStart": "Agentenansicht beim Start öffnen",
-  "ConfigHintAgentViewOnStart": "in der Agentenansicht statt in einer einzelnen Unterhaltung starten"
+  "ConfigHintAgentViewOnStart": "in der Agentenansicht statt in einer einzelnen Unterhaltung starten",
+  "CmdLlmModeDescription": "LLM-Route anzeigen oder wechseln: direkt zum Anbieter oder über das Hermes-Gateway",
+  "CmdLlmModeStatus": "LLM-Modus: {mode}",
+  "CmdLlmModeUsage": "Verwendung: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Adresse des Hermes-LLM-Gateways anzeigen oder festlegen",
+  "CmdHermesUrlStatus": "Hermes-Gateway: {url}",
+  "CmdHermesUrlUsage": "Verwendung: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "Keine verwendbare Gateway-Adresse: {error}",
+  "CmdHermesUrlDirect": "Der LLM-Modus ist direct; die Adresse greift nach /llm-mode hermes. Mit --save dauerhaft speichern.",
+  "CmdLlmRouteSaved": "In config.toml gespeichert: {setting}",
+  "CmdLlmGatewayHealthy": "Gateway erreichbar: Modellanfragen werden darüber geleitet.",
+  "CmdLlmGatewayCooling": "Gateway nicht erreichbar: noch {secs} s wird die direkte Route verwendet.",
+  "CmdLlmGatewayUnprobed": "Gateway-Adresse gesetzt; sie wird mit der nächsten Modellanfrage geprüft."
 }

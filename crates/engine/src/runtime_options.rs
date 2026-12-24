@@ -7,6 +7,7 @@ use anyhow::{Result, bail};
 use clap::Args;
 use codewhale_execpolicy::ApprovalMode;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PermissionMode {
@@ -54,6 +55,11 @@ pub fn parse_permission_mode(raw: &str) -> std::result::Result<PermissionMode, S
             "invalid permission mode '{raw}'; expected ask, accept-edits, plan, auto-review, or full-access"
         )),
     }
+}
+
+pub fn parse_llm_mode(raw: &str) -> std::result::Result<crate::llm_gateway::LlmMode, String> {
+    crate::llm_gateway::LlmMode::parse(raw)
+        .ok_or_else(|| format!("invalid LLM mode '{raw}'; expected direct or hermes"))
 }
 
 #[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
@@ -112,6 +118,17 @@ pub struct RuntimeOptions {
     /// Enable verbose logging.
     #[arg(short, long)]
     pub verbose: bool,
+    /// Route model traffic through the LLM gateway for this run: direct or hermes.
+    #[arg(
+        long = "llm-mode",
+        value_name = "MODE",
+        value_parser = parse_llm_mode,
+        global = true
+    )]
+    pub llm_mode: Option<crate::llm_gateway::LlmMode>,
+    /// Base URL of the LLM gateway used while --llm-mode hermes applies.
+    #[arg(long = "hermes-url", value_name = "URL", global = true)]
+    pub hermes_url: Option<String>,
     /// Start account-owned web remote control for this interactive session.
     #[arg(long, hide = true)]
     pub remote_control: bool,
@@ -151,6 +168,8 @@ impl RuntimeOptions {
         scalar!(max_subagents, "--max-subagents");
         scalar!(permission_mode, "--permission-mode");
         scalar!(control_frontend, "selected control frontend");
+        scalar!(llm_mode, "--llm-mode");
+        scalar!(hermes_url, "--hermes-url");
         flag!(mouse_capture, "--mouse-capture");
         flag!(no_mouse_capture, "--no-mouse-capture");
         flag!(skip_onboarding, "--skip-onboarding");
@@ -177,13 +196,37 @@ impl RuntimeOptions {
         for feature in &self.disable {
             config.set_feature(feature, false)?;
         }
-        Ok(())
+        self.apply_llm_route(config).map(|_| ())
+    }
+
+    pub fn apply_llm_route(
+        &self,
+        config: &codewhale_runtime::config::Config,
+    ) -> Result<Option<Arc<crate::llm_gateway::TransportGateway>>> {
+        crate::llm_gateway::configure(
+            self.llm_mode,
+            self.hermes_url.as_deref(),
+            config.hermes.as_ref(),
+        )
+    }
+
+    #[must_use]
+    pub fn llm_route_plan(
+        &self,
+        config: &codewhale_runtime::config::Config,
+    ) -> Result<crate::llm_gateway::RoutePlan> {
+        crate::llm_gateway::plan(
+            self.llm_mode,
+            self.hermes_url.as_deref(),
+            config.hermes.as_ref(),
+        )
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::llm_gateway::{LlmMode, RoutePlan};
 
     #[test]
     fn typed_startup_rejects_competing_config_and_opposing_mouse_facts() {
@@ -259,5 +302,57 @@ mod tests {
         );
         assert!(parse_permission_mode("never").is_err());
         assert!(parse_permission_mode("bogus").is_err());
+    }
+
+    #[test]
+    fn llm_mode_parses_both_modes_and_rejects_unknown_values() {
+        assert_eq!(parse_llm_mode("direct"), Ok(LlmMode::Direct));
+        assert_eq!(parse_llm_mode(" Hermes "), Ok(LlmMode::Hermes));
+        assert!(parse_llm_mode("relay").is_err());
+    }
+
+    fn llm_route_test_config() -> codewhale_runtime::config::Config {
+        let mut config = codewhale_runtime::config::Config::default();
+        config.hermes = Some(codewhale_config::HermesToml {
+            mode: Some("direct".into()),
+            url: Some("http://127.0.0.1:9001".into()),
+            ..Default::default()
+        });
+        config
+    }
+
+    #[test]
+    fn llm_route_flags_merge_and_beat_the_configured_table() {
+        let root = RuntimeOptions {
+            hermes_url: Some("http://127.0.0.1:9000".into()),
+            ..Default::default()
+        };
+        let command = RuntimeOptions {
+            llm_mode: Some(LlmMode::Hermes),
+            ..Default::default()
+        };
+        let merged = root.merge(command).unwrap();
+        assert_eq!(merged.llm_mode, Some(LlmMode::Hermes));
+        let config = llm_route_test_config();
+        match merged.llm_route_plan(&config).unwrap() {
+            RoutePlan::Hermes(gateway) => assert_eq!(gateway.url(), "http://127.0.0.1:9000"),
+            RoutePlan::Direct => panic!("the hermes flag beats the table's direct mode"),
+        }
+        let direct = RuntimeOptions {
+            llm_mode: Some(LlmMode::Direct),
+            ..Default::default()
+        };
+        assert!(matches!(
+            direct.llm_route_plan(&config).unwrap(),
+            RoutePlan::Direct
+        ));
+        let conflicting = direct.clone();
+        assert!(
+            direct
+                .merge(conflicting)
+                .unwrap_err()
+                .to_string()
+                .contains("--llm-mode")
+        );
     }
 }

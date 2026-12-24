@@ -13,7 +13,7 @@ use crate::display_redaction::{
     serialize_http_headers_for_display, toml_value_as_u64,
 };
 use crate::env_overrides::EnvRuntimeOverrides;
-use crate::extension_toml::HookSinksToml;
+use crate::extension_toml::{HermesToml, HookSinksToml};
 use crate::model_normalization::{
     default_model_for_provider, root_default_model_is_foreign_to_provider,
 };
@@ -454,6 +454,13 @@ impl ConfigToml {
                 .as_ref()
                 .and_then(|sinks| sinks.unix_socket_path.as_ref())
                 .map(|path| path.display().to_string()),
+            "hermes.mode" => self.hermes.as_ref().and_then(|hermes| hermes.mode.clone()),
+            "hermes.url" => self.hermes.as_ref().and_then(|hermes| hermes.url.clone()),
+            "hermes.bin" => self
+                .hermes
+                .as_ref()
+                .and_then(|hermes| hermes.bin.as_ref())
+                .map(|path| path.display().to_string()),
             _ => self
                 .extras
                 .get(key)
@@ -669,6 +676,22 @@ impl ConfigToml {
                     .get_or_insert_with(HookSinksToml::default)
                     .unix_socket_path = Some(PathBuf::from(value));
             }
+            "hermes.mode" => {
+                let mode = value.trim();
+                anyhow::ensure!(
+                    matches!(mode, "direct" | "hermes"),
+                    "invalid value for `hermes.mode`: expected direct or hermes. No value was changed."
+                );
+                self.hermes.get_or_insert_with(HermesToml::default).mode = Some(mode.to_string());
+            }
+            "hermes.url" => {
+                self.hermes.get_or_insert_with(HermesToml::default).url =
+                    Some(value.trim().to_string());
+            }
+            "hermes.bin" => {
+                self.hermes.get_or_insert_with(HermesToml::default).bin =
+                    Some(PathBuf::from(value.trim()));
+            }
             // The MCP stdio dispatcher persists this established literal key
             // as JSON text; it is not a nested TOML setting.
             _ if key.contains('.') && key != "mcp.server_definitions" => {
@@ -744,6 +767,18 @@ impl ConfigToml {
                     sinks.unix_socket_path = None;
                 }
             }
+            "hermes.mode" | "hermes.url" | "hermes.bin" => {
+                if let Some(hermes) = self.hermes.as_mut() {
+                    match key {
+                        "hermes.mode" => hermes.mode = None,
+                        "hermes.url" => hermes.url = None,
+                        _ => hermes.bin = None,
+                    }
+                    if *hermes == HermesToml::default() {
+                        self.hermes = None;
+                    }
+                }
+            }
             _ => {
                 self.extras.remove(key);
             }
@@ -795,6 +830,11 @@ impl ConfigToml {
                 "hook_sinks.unix_socket_path".to_string(),
                 v.display().to_string(),
             );
+        }
+        for key in ["hermes.mode", "hermes.url", "hermes.bin"] {
+            if let Some(v) = self.get_value(key) {
+                out.insert(key.to_string(), v);
+            }
         }
 
         for provider in provider::all_providers().iter().map(|p| p.kind()) {

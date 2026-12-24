@@ -37,30 +37,31 @@
 把 Codewhale 配置成最顺手的样子。
 
 1. [CONFIGURATION.md](./CONFIGURATION.md) —— 完整配置参考（最大的文档，可分章节阅读）
-2. [Fleet](./FLEET.md) —— Fleet：已保存的模型与角色名册，用于多智能体运行的成员选择
-3. [FLEET_WORKFLOW_TUTORIAL.md](./FLEET_WORKFLOW_TUTORIAL.md) —— 从零跑通一次 Fleet 加工作流编排
-4. [MCP.md](./MCP.md) —— MCP（模型上下文协议）服务器接入
-5. [SKILLS.md](./SKILLS.md) —— 技能（skill）的安装、管理与使用
-6. [PLUGINS.md](./PLUGINS.md) —— 安装插件：来源、审查与启用策略
-7. [PLUGIN_BUNDLES.md](./PLUGIN_BUNDLES.md) —— 插件包（bundle）格式、校验与信任边界
-8. [SUBAGENTS.md](./SUBAGENTS.md) —— Fleet 与子智能体机制
-9. [WORKFLOW_AUTHORING.md](./WORKFLOW_AUTHORING.md) —— 自己动手写一个工作流
-10. [HOOKS.md](./HOOKS.md) —— 钩子机制与自动化
-11. [TOOL_SURFACE.md](./TOOL_SURFACE.md) —— 工具面：AI 当前可用的工具契约
-12. [AGENT_RUNTIME.md](./AGENT_RUNTIME.md) —— 智能体运行时：子智能体、`exec` 与 Fleet 的关系
-13. [MEMORY.md](./MEMORY.md) —— 记忆系统：存取位置、检索方式与开关
-14. [CACHE.md](./CACHE.md) —— 提示缓存：为什么前缀稳定能省钱
-15. [SANDBOX.md](./SANDBOX.md) —— 沙箱与权限边界：各平台能隔离到什么程度
-16. [CATALOG_REFRESH.md](./CATALOG_REFRESH.md) —— 模型目录从哪来、怎么刷新
-17. [WEB.md](./WEB.md) —— 本地浏览器客户端：启动方式、会话验证边界与故障排查
-18. [VOICE.md](./VOICE.md) —— 语气与终端视觉章程（产品文案与界面的一致性原则）
-19. [CLAUDE_PLUGIN_COMPAT.md](./CLAUDE_PLUGIN_COMPAT.md) —— Claude Code 技能与插件包的兼容范围：支持哪些、拒绝哪些
-20. [OTHER_AGENTS.md](./OTHER_AGENTS.md) —— 在 Codewhale 中安装、登录并运行外部智能体
-21. [ACP.md](./ACP.md) —— 在编辑器中使用 Codewhale：通过 ACP（`codewhale serve --acp`）接入 Zed 等编辑器、权限与限制说明
-22. [ACCOUNT.md](./ACCOUNT.md) —— 登录 Codewhale 账号：本地与云端边界、账号内保存提供商密钥与 CI 机器令牌
-23. [MEDIA_MODELS.md](./MEDIA_MODELS.md) —— 语音、翻译与视频模型：当前支持与候选能力、限制与验证要求
-24. [PLUGIN_PROVIDERS.md](./PLUGIN_PROVIDERS.md) —— 插件定义的 AI 提供商与 OAuth：声明、授权与令牌托管
-25. [SESSION_ROLES.md](./SESSION_ROLES.md) —— 会话角色：告诉对话它负责什么工作，可在终端和 Runtime API 中设置
+2. [LLM_GATEWAY.md](./LLM_GATEWAY.md) —— Hermes LLM 网关：模型请求经本地网关转发，网关不可用时自动回退直连
+3. [Fleet](./FLEET.md) —— Fleet：已保存的模型与角色名册，用于多智能体运行的成员选择
+4. [FLEET_WORKFLOW_TUTORIAL.md](./FLEET_WORKFLOW_TUTORIAL.md) —— 从零跑通一次 Fleet 加工作流编排
+5. [MCP.md](./MCP.md) —— MCP（模型上下文协议）服务器接入
+6. [SKILLS.md](./SKILLS.md) —— 技能（skill）的安装、管理与使用
+7. [PLUGINS.md](./PLUGINS.md) —— 安装插件：来源、审查与启用策略
+8. [PLUGIN_BUNDLES.md](./PLUGIN_BUNDLES.md) —— 插件包（bundle）格式、校验与信任边界
+9. [SUBAGENTS.md](./SUBAGENTS.md) —— Fleet 与子智能体机制
+10. [WORKFLOW_AUTHORING.md](./WORKFLOW_AUTHORING.md) —— 自己动手写一个工作流
+11. [HOOKS.md](./HOOKS.md) —— 钩子机制与自动化
+12. [TOOL_SURFACE.md](./TOOL_SURFACE.md) —— 工具面：AI 当前可用的工具契约
+13. [AGENT_RUNTIME.md](./AGENT_RUNTIME.md) —— 智能体运行时：子智能体、`exec` 与 Fleet 的关系
+14. [MEMORY.md](./MEMORY.md) —— 记忆系统：存取位置、检索方式与开关
+15. [CACHE.md](./CACHE.md) —— 提示缓存：为什么前缀稳定能省钱
+16. [SANDBOX.md](./SANDBOX.md) —— 沙箱与权限边界：各平台能隔离到什么程度
+17. [CATALOG_REFRESH.md](./CATALOG_REFRESH.md) —— 模型目录从哪来、怎么刷新
+18. [WEB.md](./WEB.md) —— 本地浏览器客户端：启动方式、会话验证边界与故障排查
+19. [VOICE.md](./VOICE.md) —— 语气与终端视觉章程（产品文案与界面的一致性原则）
+20. [CLAUDE_PLUGIN_COMPAT.md](./CLAUDE_PLUGIN_COMPAT.md) —— Claude Code 技能与插件包的兼容范围：支持哪些、拒绝哪些
+21. [OTHER_AGENTS.md](./OTHER_AGENTS.md) —— 在 Codewhale 中安装、登录并运行外部智能体
+22. [ACP.md](./ACP.md) —— 在编辑器中使用 Codewhale：通过 ACP（`codewhale serve --acp`）接入 Zed 等编辑器、权限与限制说明
+23. [ACCOUNT.md](./ACCOUNT.md) —— 登录 Codewhale 账号：本地与云端边界、账号内保存提供商密钥与 CI 机器令牌
+24. [MEDIA_MODELS.md](./MEDIA_MODELS.md) —— 语音、翻译与视频模型：当前支持与候选能力、限制与验证要求
+25. [PLUGIN_PROVIDERS.md](./PLUGIN_PROVIDERS.md) —— 插件定义的 AI 提供商与 OAuth：声明、授权与令牌托管
+26. [SESSION_ROLES.md](./SESSION_ROLES.md) —— 会话角色：告诉对话它负责什么工作，可在终端和 Runtime API 中设置
 
 ## 四、开发者（阅读源码或为 Codewhale 贡献）
 

@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} पिछले संदेश नहीं दिखाए गए",
   "CmdViewDescription": "एजेंट व्यू खोलें: सभी बातचीत और Fleet वर्कर एक साथ",
   "ConfigLabelAgentViewOnStart": "शुरुआत में एजेंट व्यू खोलें",
-  "ConfigHintAgentViewOnStart": "एक बातचीत के बजाय एजेंट व्यू में शुरू करें"
+  "ConfigHintAgentViewOnStart": "एक बातचीत के बजाय एजेंट व्यू में शुरू करें",
+  "CmdLlmModeDescription": "LLM मार्ग दिखाएँ या बदलें: प्रदाता को सीधे, या Hermes गेटवे के ज़रिए",
+  "CmdLlmModeStatus": "LLM मोड: {mode}",
+  "CmdLlmModeUsage": "उपयोग: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Hermes LLM गेटवे का पता दिखाएँ या सेट करें",
+  "CmdHermesUrlStatus": "Hermes गेटवे: {url}",
+  "CmdHermesUrlUsage": "उपयोग: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "गेटवे पते के रूप में उपयोग नहीं हो सकता: {error}",
+  "CmdHermesUrlDirect": "LLM मोड direct है, इसलिए यह पता /llm-mode hermes के बाद लागू होगा। सहेजने के लिए --save जोड़ें।",
+  "CmdLlmRouteSaved": "config.toml में सहेजा गया: {setting}",
+  "CmdLlmGatewayHealthy": "गेटवे पहुँच में है: मॉडल अनुरोध इसके ज़रिए जाएँगे।",
+  "CmdLlmGatewayCooling": "गेटवे पहुँच में नहीं है: अगले {secs} सेकंड सीधा मार्ग उपयोग होगा।",
+  "CmdLlmGatewayUnprobed": "गेटवे पता सेट किया गया; अगले मॉडल अनुरोध पर जाँचा जाएगा।"
 }

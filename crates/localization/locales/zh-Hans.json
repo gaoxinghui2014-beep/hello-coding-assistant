@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "已隐藏 {count} 条更早的消息",
   "CmdViewDescription": "打开智能体视图：并排查看所有对话和 Fleet 工作者",
   "ConfigLabelAgentViewOnStart": "启动时打开智能体视图",
-  "ConfigHintAgentViewOnStart": "启动时进入智能体视图，而不是单个对话"
+  "ConfigHintAgentViewOnStart": "启动时进入智能体视图，而不是单个对话",
+  "CmdLlmModeDescription": "显示或切换 LLM 路由：直连模型服务，或经 Hermes 网关",
+  "CmdLlmModeStatus": "LLM 模式：{mode}",
+  "CmdLlmModeUsage": "用法：/llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "显示或设置 Hermes LLM 网关地址",
+  "CmdHermesUrlStatus": "Hermes 网关：{url}",
+  "CmdHermesUrlUsage": "用法：/hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "网关地址不可用：{error}",
+  "CmdHermesUrlDirect": "LLM 模式为 direct，该地址在 /llm-mode hermes 后生效。加 --save 可持久化。",
+  "CmdLlmRouteSaved": "已写入 config.toml：{setting}",
+  "CmdLlmGatewayHealthy": "网关可达：模型请求将经它中继。",
+  "CmdLlmGatewayCooling": "网关不可达：接下来的 {secs} 秒走直连。",
+  "CmdLlmGatewayUnprobed": "网关地址已设置：将在下一次模型请求时探测。"
 }

@@ -344,6 +344,7 @@ pub trait Command: Send + Sync {
 }
 
 pub trait CommandGroup: Send + Sync {
+    fn id(&self) -> &'static str;
     fn commands(&self) -> &'static [Box<dyn Command>];
 }
 

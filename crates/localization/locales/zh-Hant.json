@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "已隱藏 {count} 則較早的訊息",
   "CmdViewDescription": "開啟代理檢視：並排檢視所有對話與 Fleet 工作者",
   "ConfigLabelAgentViewOnStart": "啟動時開啟代理檢視",
-  "ConfigHintAgentViewOnStart": "啟動時進入代理檢視，而不是單一對話"
+  "ConfigHintAgentViewOnStart": "啟動時進入代理檢視，而不是單一對話",
+  "CmdLlmModeDescription": "顯示或切換 LLM 路由：直連模型服務，或經 Hermes 閘道",
+  "CmdLlmModeStatus": "LLM 模式：{mode}",
+  "CmdLlmModeUsage": "用法：/llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "顯示或設定 Hermes LLM 閘道位址",
+  "CmdHermesUrlStatus": "Hermes 閘道：{url}",
+  "CmdHermesUrlUsage": "用法：/hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "閘道位址不可用：{error}",
+  "CmdHermesUrlDirect": "LLM 模式為 direct，該位址在 /llm-mode hermes 後生效。加 --save 可保存。",
+  "CmdLlmRouteSaved": "已寫入 config.toml：{setting}",
+  "CmdLlmGatewayHealthy": "閘道可連線：模型請求將經它轉送。",
+  "CmdLlmGatewayCooling": "閘道無法連線：接下來的 {secs} 秒改走直連。",
+  "CmdLlmGatewayUnprobed": "閘道位址已設定：將在下一次模型請求時探測。"
 }

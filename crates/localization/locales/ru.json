@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "Скрыто ранних сообщений: {count}",
   "CmdViewDescription": "Открыть обзор агентов: все беседы и исполнители Fleet рядом",
   "ConfigLabelAgentViewOnStart": "Открывать обзор агентов при запуске",
-  "ConfigHintAgentViewOnStart": "начинать с обзора агентов вместо одной беседы"
+  "ConfigHintAgentViewOnStart": "начинать с обзора агентов вместо одной беседы",
+  "CmdLlmModeDescription": "Показать или переключить маршрут LLM: напрямую к провайдеру или через шлюз Hermes",
+  "CmdLlmModeStatus": "Режим LLM: {mode}",
+  "CmdLlmModeUsage": "Использование: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Показать или задать адрес шлюза LLM Hermes",
+  "CmdHermesUrlStatus": "Шлюз Hermes: {url}",
+  "CmdHermesUrlUsage": "Использование: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "Недопустимый адрес шлюза: {error}",
+  "CmdHermesUrlDirect": "Режим LLM — direct, поэтому адрес вступит в силу после /llm-mode hermes. Добавьте --save, чтобы сохранить его.",
+  "CmdLlmRouteSaved": "Сохранено в config.toml: {setting}",
+  "CmdLlmGatewayHealthy": "Шлюз доступен: запросы к модели идут через него.",
+  "CmdLlmGatewayCooling": "Шлюз недоступен: прямой маршрут используется ещё {secs} с.",
+  "CmdLlmGatewayUnprobed": "Адрес шлюза задан; он проверяется при следующем запросе к модели."
 }

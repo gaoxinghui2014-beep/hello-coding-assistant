@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "이전 메시지 {count}개 숨김",
   "CmdViewDescription": "에이전트 보기 열기: 모든 대화와 Fleet 워커를 나란히",
   "ConfigLabelAgentViewOnStart": "시작 시 에이전트 보기 열기",
-  "ConfigHintAgentViewOnStart": "단일 대화 대신 에이전트 보기로 시작합니다"
+  "ConfigHintAgentViewOnStart": "단일 대화 대신 에이전트 보기로 시작합니다",
+  "CmdLlmModeDescription": "LLM 경로를 표시하거나 전환합니다: 공급자에 직접 연결 또는 Hermes 게이트웨이 경유",
+  "CmdLlmModeStatus": "LLM 모드: {mode}",
+  "CmdLlmModeUsage": "사용법: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Hermes LLM 게이트웨이 주소를 표시하거나 설정합니다",
+  "CmdHermesUrlStatus": "Hermes 게이트웨이: {url}",
+  "CmdHermesUrlUsage": "사용법: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "게이트웨이 주소로 사용할 수 없습니다: {error}",
+  "CmdHermesUrlDirect": "LLM 모드가 direct이므로 이 주소는 /llm-mode hermes 이후에 적용됩니다. --save를 붙이면 저장됩니다.",
+  "CmdLlmRouteSaved": "config.toml에 저장했습니다: {setting}",
+  "CmdLlmGatewayHealthy": "게이트웨이에 연결되었습니다. 모델 요청은 이곳을 경유합니다.",
+  "CmdLlmGatewayCooling": "게이트웨이에 연결할 수 없어 {secs}초 더 직접 연결을 사용합니다.",
+  "CmdLlmGatewayUnprobed": "게이트웨이 주소를 설정했습니다. 다음 모델 요청에서 확인합니다."
 }

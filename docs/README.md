@@ -13,7 +13,7 @@ is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
 - [Keybindings](KEYBINDINGS.md)
 - [The whale view](PET_MODE.md): `/whale` shows a glanceable whale per terminal, with replies and agents on demand
 - [Modes and permission postures](MODES.md), [Auto-Review](AUTO_REVIEW.md), and [Creator mode](CREATOR_MODE.md)
-- [Configuration](CONFIGURATION.md) and [HTTP rate-limit retries](rate-limit-retries.md)
+- [Configuration](CONFIGURATION.md), [HTTP rate-limit retries](rate-limit-retries.md), and the [Hermes LLM gateway](LLM_GATEWAY.md)
 - [Providers and local models](PROVIDERS.md), [models and providers](MODELS_AND_PROVIDERS.md),
   [local model reasoning controls](LOCAL_MODEL_REASONING.md),
   [Mistral Vibe Code](MISTRAL_VIBE.md), and the [Model Lab roadmap](MODEL_LAB.md)

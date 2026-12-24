@@ -1106,6 +1106,22 @@ fn live_counts(
     (counts, panels)
 }
 
+/// The LLM route word for the posture bar's right slot. A direct session adds
+/// no chip; `hermes` names a route that is relayed, and a gateway in its
+/// cooldown names the mode the session has fallen back to until it is probed
+/// again.
+fn llm_route_chip() -> Option<(String, ChromeInk)> {
+    use codewhale_engine::llm_gateway::{GatewayHealth, LlmMode};
+    let status = codewhale_engine::llm_gateway::status();
+    match status.mode {
+        LlmMode::Direct => None,
+        LlmMode::Hermes if status.health == GatewayHealth::CoolingDown => {
+            Some(("/llm-mode direct".to_string(), ChromeInk::Failure))
+        }
+        LlmMode::Hermes => Some(("/llm-mode hermes".to_string(), ChromeInk::Info)),
+    }
+}
+
 /// Build the posture bar's facts from live `App` state. `width` is the
 /// row's width — notices clause-shed against it, never dangle.
 pub(crate) fn tideline_footer_from_app(app: &mut App, width: u16) -> TidelineFooterFacts {
@@ -1151,7 +1167,8 @@ pub(crate) fn tideline_footer_from_app(app: &mut App, width: u16) -> TidelineFoo
     };
 
     // The right slot: the live status toast if one is owed, else the compact
-    // MCP or plugin boot chip, else the remote-control state when it is on.
+    // MCP or plugin boot chip, else the remote-control state when it is on,
+    // else the LLM route while a Hermes gateway is in play.
     // Clause-shed against half the row — the posture facts own the other
     // half — and, while a turn runs, against what the turn clock leaves.
     let notice_budget = (usize::from(width) / 2)
@@ -1217,7 +1234,8 @@ pub(crate) fn tideline_footer_from_app(app: &mut App, width: u16) -> TidelineFoo
                     .status_word()
                     .map(|word| (format!("/rc {word}"), ChromeInk::Info))
             }
-        });
+        })
+        .or_else(llm_route_chip);
 
     let (counts, count_actions) = live_counts(app, tier);
     TidelineFooterFacts {

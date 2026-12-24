@@ -1871,3 +1871,22 @@ base_url = "https://integrate.api.nvidia.com/v1"
 # ─────────────────────────────────────────────────────────────────────────────────
 # allowed_approval_policies = ["on-request", "untrusted", "never"]
 # allowed_sandbox_modes = ["read-only", "workspace-write"]
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# Hermes LLM gateway (optional)
+#
+# An OpenAI- and Anthropic-compatible relay that model traffic goes through
+# while mode = "hermes". The provider route (model, key, endpoint) is
+# unchanged. A gateway that cannot be reached is bypassed for 60 seconds and
+# requests go to the provider directly.
+# `--llm-mode` / `--hermes-url` and CODEWHALE_LLM_MODE / CODEWHALE_HERMES_URL
+# override this table (see docs/LLM_GATEWAY.md). With `bin` set, hermes mode
+# starts that program and restarts it with backoff when it exits.
+# ─────────────────────────────────────────────────────────────────────────────────
+# [hermes]
+# mode = "direct" # direct | hermes
+# url = "http://127.0.0.1:8001" # plain HTTP is accepted for loopback hosts only
+# bin = "bin/hermes-agent-server" # optional; a relative path starts from the launch directory
+# args = ["serve"]
+# [hermes.env]
+# HERMES_DATA_DIR = "hermes/data"

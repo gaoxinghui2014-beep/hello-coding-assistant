@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} mensajes anteriores ocultos",
   "CmdViewDescription": "Abrir la vista de agentes: todas las conversaciones y los workers de Fleet lado a lado",
   "ConfigLabelAgentViewOnStart": "Abrir la vista de agentes al iniciar",
-  "ConfigHintAgentViewOnStart": "iniciar en la vista de agentes en lugar de una sola conversación"
+  "ConfigHintAgentViewOnStart": "iniciar en la vista de agentes en lugar de una sola conversación",
+  "CmdLlmModeDescription": "Muestra o cambia la ruta LLM: directa al proveedor o a través de la puerta de enlace Hermes",
+  "CmdLlmModeStatus": "Modo LLM: {mode}",
+  "CmdLlmModeUsage": "Uso: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Muestra o establece la dirección de la puerta de enlace LLM de Hermes",
+  "CmdHermesUrlStatus": "Puerta de enlace Hermes: {url}",
+  "CmdHermesUrlUsage": "Uso: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "La dirección no es una puerta de enlace utilizable: {error}",
+  "CmdHermesUrlDirect": "El modo LLM es direct, así que la dirección surte efecto después de /llm-mode hermes. Agrega --save para guardarla.",
+  "CmdLlmRouteSaved": "Guardado en config.toml: {setting}",
+  "CmdLlmGatewayHealthy": "Puerta de enlace accesible: las solicitudes al modelo pasan por ella.",
+  "CmdLlmGatewayCooling": "Puerta de enlace inaccesible: se usa la ruta directa durante {secs} s más.",
+  "CmdLlmGatewayUnprobed": "Dirección de la puerta de enlace establecida; se comprueba con la siguiente solicitud al modelo."
 }

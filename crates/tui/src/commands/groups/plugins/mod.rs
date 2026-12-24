@@ -59,6 +59,10 @@ use render::ReviewTextContext;
 pub struct PluginsCommands;
 
 impl CommandGroup for PluginsCommands {
+    fn id(&self) -> &'static str {
+        "plugins"
+    }
+
     fn commands(&self) -> &'static [Box<dyn crate::commands::traits::Command>] {
         cached_command_list!(vec![Box::new(
             ContextualCommand::from_contract::<PluginsCmd>().expect("plugin registration"),

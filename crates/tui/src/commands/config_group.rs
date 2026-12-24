@@ -54,6 +54,10 @@ fn host_result(result: ConfigCommandResult) -> CommandResult {
 }
 
 impl CommandGroup for ConfigCommands {
+    fn id(&self) -> &'static str {
+        "config"
+    }
+
     fn commands(&self) -> &'static [Box<dyn Command>] {
         static COMMANDS: std::sync::OnceLock<Vec<Box<dyn Command>>> = std::sync::OnceLock::new();
         COMMANDS

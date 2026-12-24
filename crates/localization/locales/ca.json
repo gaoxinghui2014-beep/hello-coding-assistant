@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} missatges anteriors no es mostren",
   "CmdViewDescription": "Obre la vista d’agents: totes les converses i els treballadors de Fleet alhora",
   "ConfigLabelAgentViewOnStart": "Obre la vista d’agents en iniciar",
-  "ConfigHintAgentViewOnStart": "comença a la vista d’agents en lloc d’una sola conversa"
+  "ConfigHintAgentViewOnStart": "comença a la vista d’agents en lloc d’una sola conversa",
+  "CmdLlmModeDescription": "Mostra o canvia la ruta de l'LLM: directa al proveïdor o a través de la passarel·la Hermes",
+  "CmdLlmModeStatus": "Mode de l'LLM: {mode}",
+  "CmdLlmModeUsage": "Ús: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Mostra o defineix l'adreça de la passarel·la LLM de Hermes",
+  "CmdHermesUrlStatus": "Passarel·la Hermes: {url}",
+  "CmdHermesUrlUsage": "Ús: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "No és una adreça de passarel·la utilitzable: {error}",
+  "CmdHermesUrlDirect": "El mode de l'LLM és direct, per tant l'adreça té efecte després de /llm-mode hermes. Afegeix --save per desar-la.",
+  "CmdLlmRouteSaved": "Desat a config.toml: {setting}",
+  "CmdLlmGatewayHealthy": "Passarel·la accessible: les peticions al model hi passen a través.",
+  "CmdLlmGatewayCooling": "Passarel·la inaccessible: s'usa la ruta directa durant {secs} s més.",
+  "CmdLlmGatewayUnprobed": "Adreça de la passarel·la definida; es comprova amb la propera petició al model."
 }

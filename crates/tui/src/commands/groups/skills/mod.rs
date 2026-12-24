@@ -15,6 +15,10 @@ use crate::commands::traits::{Command, CommandGroup, ContextualCommand};
 pub struct SkillsCommands;
 
 impl CommandGroup for SkillsCommands {
+    fn id(&self) -> &'static str {
+        "skills"
+    }
+
     fn commands(&self) -> &'static [Box<dyn Command>] {
         cached_command_list!(vec![
             Box::new(

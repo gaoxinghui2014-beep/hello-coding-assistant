@@ -49,6 +49,29 @@ pub struct ControlSocketToml {
     pub enabled: bool,
 }
 
+/// On-disk schema for the `[hermes]` table: the LLM transport mode and the
+/// gateway it uses while that mode is `hermes`. An absent table keeps every
+/// model request on the direct provider route.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct HermesToml {
+    /// `direct` (the default) or `hermes`.
+    #[serde(default)]
+    pub mode: Option<String>,
+    /// OpenAI- and Anthropic-compatible gateway base URL. Plain HTTP is
+    /// accepted for loopback hosts only.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Program Codewhale starts and keeps running while the mode is `hermes`,
+    /// for example the bundled `hermes-agent-server`. Unset: nothing starts,
+    /// and the gateway at `url` is used as it is.
+    #[serde(default)]
+    pub bin: Option<PathBuf>,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+}
+
 /// On-disk schema for the `[skills]` table (#140). See `config.example.toml`
 /// for documentation.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

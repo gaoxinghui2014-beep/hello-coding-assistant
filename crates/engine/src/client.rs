@@ -337,6 +337,8 @@ pub struct CodewhaleClient {
     /// local server.
     #[cfg(any(test, feature = "test-support"))]
     test_messages_transport_base_url: Option<String>,
+    #[cfg(any(test, feature = "test-support"))]
+    test_transport_gateway: Option<Arc<crate::llm_gateway::TransportGateway>>,
     pub(super) reasoning_stream_style: Option<String>,
     pub(super) stream_idle_timeout: Duration,
     /// Bounded wait for SSE response headers, resolved once from
@@ -601,6 +603,8 @@ impl Clone for CodewhaleClient {
             test_chat_transport_base_url: self.test_chat_transport_base_url.clone(),
             #[cfg(any(test, feature = "test-support"))]
             test_messages_transport_base_url: self.test_messages_transport_base_url.clone(),
+            #[cfg(any(test, feature = "test-support"))]
+            test_transport_gateway: self.test_transport_gateway.clone(),
             reasoning_stream_style: self.reasoning_stream_style.clone(),
             stream_idle_timeout: self.stream_idle_timeout,
             stream_open_timeout: self.stream_open_timeout,
@@ -2181,6 +2185,8 @@ impl CodewhaleClient {
             test_chat_transport_base_url: None,
             #[cfg(any(test, feature = "test-support"))]
             test_messages_transport_base_url: None,
+            #[cfg(any(test, feature = "test-support"))]
+            test_transport_gateway: None,
             reasoning_stream_style,
             stream_idle_timeout,
             stream_open_timeout,
@@ -2353,42 +2359,6 @@ impl CodewhaleClient {
             },
             other => other,
         }
-    }
-
-    /// Transport destination for Chat Completions requests.
-    ///
-    /// Production always uses the semantic route base URL. Unit tests may
-    /// substitute a local capture server without changing the endpoint/model
-    /// identity used by exact-route request shaping.
-    pub(super) fn chat_transport_base_url(&self) -> &str {
-        #[cfg(any(test, feature = "test-support"))]
-        if let Some(base_url) = self.test_chat_transport_base_url.as_deref() {
-            return base_url;
-        }
-        &self.base_url
-    }
-
-    /// Redirect Chat Completions *transport* to a local capture server while
-    /// the semantic route (`base_url`, model, endpoint identity) stays exact.
-    ///
-    /// Test-only, and compiled out of release builds. Route shaping reads
-    /// [`Self::base_url`], so an exact-route matrix can capture the real
-    /// first-turn body for `api.z.ai`, `api.moonshot.ai`, `api.kimi.com`, or
-    /// `api.minimax.io` without ever making a live provider call.
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn set_test_chat_transport_base_url(&mut self, base_url: String) {
-        self.test_chat_transport_base_url = Some(base_url);
-    }
-
-    /// Transport destination for a prepared Anthropic-compatible request.
-    /// Production sends the exact prepared endpoint; tests may redirect the
-    /// transport while preserving that immutable endpoint for route shaping.
-    pub(super) fn messages_transport_url(&self, prepared_url: &str) -> String {
-        #[cfg(any(test, feature = "test-support"))]
-        if let Some(base_url) = self.test_messages_transport_base_url.as_deref() {
-            return anthropic::anthropic_messages_url(base_url);
-        }
-        prepared_url.to_string()
     }
 
     /// Return a request whose tool results are safe to send to an upstream
@@ -3701,7 +3671,7 @@ impl CodewhaleClient {
                 }
                 self.apply_provider_routing(&mut wire.body);
                 let url = chat_completions_url(
-                    self.chat_transport_base_url(),
+                    &self.chat_transport_target(),
                     &self.base_url,
                     self.api_provider,
                     self.path_suffix.as_deref(),
@@ -4350,7 +4320,7 @@ impl CodewhaleClient {
         }
 
         let url = api_url_with_suffix(
-            self.chat_transport_base_url(),
+            &self.chat_transport_target(),
             "chat/completions",
             self.path_suffix.as_deref(),
         );
@@ -5830,7 +5800,7 @@ impl CodewhaleClient {
         let cacheable = allow_response_cache
             && self.device_models.is_none()
             && codewhale_runtime::llm_response_cache::request_is_cacheable(&request);
-        let mut prepared = self.prepare_outbound_request(request.clone(), false)?;
+        let mut prepared = self.prepare_via_gateway(request.clone(), false).await?;
         let mut warning = prepared.tool_projection_warning();
         if let Some(warning) = &warning {
             tracing::warn!(
@@ -5842,8 +5812,9 @@ impl CodewhaleClient {
         }
         let mut response = match self.dispatch_prepared_message(&prepared, cacheable).await {
             Err(error) => {
-                let Some(retry) =
-                    self.prepare_image_elision_retry(request, false, &prepared, &error)?
+                let Some(retry) = self
+                    .prepare_dispatch_retry(request, false, &prepared, &error)
+                    .await?
                 else {
                     return Err(error);
                 };
@@ -6058,11 +6029,12 @@ impl LlmClient for CodewhaleClient {
     ) -> Result<crate::llm_client::StreamEventBox> {
         let inference = self.acquire_remote_control_inference_permit().await;
         let permit = self.acquire_provider_request_permit().await;
-        let mut prepared = self.prepare_outbound_request(request.clone(), true)?;
+        let mut prepared = self.prepare_via_gateway(request.clone(), true).await?;
         let stream = match self.dispatch_prepared_stream(&prepared).await {
             Err(error) => {
-                let Some(retry) =
-                    self.prepare_image_elision_retry(request, true, &prepared, &error)?
+                let Some(retry) = self
+                    .prepare_dispatch_retry(request, true, &prepared, &error)
+                    .await?
                 else {
                     return Err(error);
                 };
@@ -8600,6 +8572,7 @@ mod claude_org;
 mod deepseek_effort;
 mod deepseek_tools;
 mod device_models;
+mod gateway;
 pub mod gemini;
 pub(crate) mod minimax_speech;
 mod model_list;

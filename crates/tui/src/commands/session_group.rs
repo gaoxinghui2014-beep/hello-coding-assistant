@@ -40,6 +40,10 @@ impl<C: RegisterCommand<SessionCommandResult>> RegisterCommand<CommandResult>
 }
 
 impl CommandGroup for SessionCommands {
+    fn id(&self) -> &'static str {
+        "session"
+    }
+
     fn commands(&self) -> &'static [Box<dyn Command>] {
         static COMMANDS: std::sync::OnceLock<Vec<Box<dyn Command>>> = std::sync::OnceLock::new();
         COMMANDS.get_or_init(|| {

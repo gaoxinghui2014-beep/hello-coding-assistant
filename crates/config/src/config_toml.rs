@@ -1,6 +1,7 @@
 use crate::catalog;
 use crate::extension_toml::{
-    ControlSocketToml, HookSinksToml, LifecycleOutboxToml, SkillsToml, SnapshotsToml, ToolsToml,
+    ControlSocketToml, HermesToml, HookSinksToml, LifecycleOutboxToml, SkillsToml, SnapshotsToml,
+    ToolsToml,
 };
 use crate::fleet::FleetConfigToml;
 use crate::hotbar::HotbarBindingToml;
@@ -112,6 +113,10 @@ pub struct ConfigToml {
     /// behavior unchanged.
     #[serde(default)]
     pub control_socket: Option<ControlSocketToml>,
+    /// LLM transport mode (`[hermes]`). An absent table keeps every model
+    /// request on the direct provider route.
+    #[serde(default)]
+    pub hermes: Option<HermesToml>,
     /// Agent Fleet trust and security policy (#3165). When absent, fleet
     /// workers inherit conservative Sandbox defaults.
     #[serde(default)]

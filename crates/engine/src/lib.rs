@@ -32,6 +32,7 @@ pub mod image_attach;
 pub mod keybinding_table;
 pub mod llm_client;
 pub mod llm_error_envelope;
+pub mod llm_gateway;
 pub mod local_ollama;
 pub mod mcp;
 pub mod model_inventory;

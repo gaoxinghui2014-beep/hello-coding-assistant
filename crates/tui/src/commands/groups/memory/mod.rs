@@ -14,6 +14,10 @@ use crate::commands::traits::{CommandGroup, ContextualCommand};
 pub struct MemoryCommands;
 
 impl CommandGroup for MemoryCommands {
+    fn id(&self) -> &'static str {
+        "memory"
+    }
+
     fn commands(&self) -> &'static [Box<dyn crate::commands::traits::Command>] {
         cached_command_list!(vec![
             Box::new(

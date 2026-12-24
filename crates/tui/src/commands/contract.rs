@@ -32,6 +32,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+mod command_keys;
 mod composer;
 mod config_main;
 pub(crate) mod constitution;
@@ -42,6 +43,7 @@ mod hooks;
 mod model_reference;
 mod model_setup;
 mod workflow;
+pub(crate) use command_keys::key_to_message_id;
 use core_navigation::{NavigationAdapter, VoiceInputAdapter};
 use fleet_lane::{FleetAdapter, LaneAdapter};
 pub(in crate::commands) mod config_policy;
@@ -175,132 +177,6 @@ fn from_command_currency(currency: CommandCurrency) -> CostCurrency {
 pub(crate) fn to_provider_id(identity: &str) -> CommandProviderId {
     CommandProviderId(identity.to_string())
 }
-
-/// Bridge a portable metadata description key onto the TUI localization id.
-///
-/// The key convention (D3) is mechanical: the contract key equals the
-/// snake_case of the [`MessageId`] variant name. The match table is the
-/// authoritative bridge; unknown keys fail deterministically.
-pub(crate) fn key_to_message_id(key: &'static str) -> Option<MessageId> {
-    Some(match key {
-        "cmd_advisor_description" => MessageId::CmdAdvisorDescription,
-        "cmd_agent_description" => MessageId::CmdAgentDescription,
-        "cmd_anchor_description" => MessageId::CmdAnchorDescription,
-        "cmd_attach_description" => MessageId::CmdAttachDescription,
-        "cmd_auto_description" => MessageId::CmdAutoDescription,
-        "cmd_auth_description" => MessageId::CmdAuthDescription,
-        "cmd_automation_description" => MessageId::CmdAutomationDescription,
-        "cmd_balance_description" => MessageId::CmdBalanceDescription,
-        "cmd_branch_description" => MessageId::CmdBranchDescription,
-        "cmd_cache_description" => MessageId::CmdCacheDescription,
-        "cmd_change_description" => MessageId::CmdChangeDescription,
-        "cmd_copy_description" => MessageId::CmdCopyDescription,
-        "cmd_clear_description" => MessageId::CmdClearDescription,
-        "cmd_color_description" => MessageId::CmdColorDescription,
-        "cmd_compact_description" => MessageId::CmdCompactDescription,
-        "cmd_config_description" => MessageId::CmdConfigDescription,
-        "cmd_connect_description" => MessageId::ConnectionSetupTitle,
-        "cmd_disconnect_description" => MessageId::CmdDisconnectDescription,
-        "cmd_constitution_description" => MessageId::CmdConstitutionDescription,
-        "cmd_context_description" => MessageId::CmdContextDescription,
-        "cmd_cost_description" => MessageId::CmdCostDescription,
-        "cmd_dashboard_description" => MessageId::CmdDashboardDescription,
-        "cmd_view_description" => MessageId::CmdViewDescription,
-        "cmd_diff_description" => MessageId::CmdDiffDescription,
-        "cmd_edit_description" => MessageId::CmdEditDescription,
-        "cmd_effort_description" => MessageId::CmdEffortDescription,
-        "cmd_exit_description" => MessageId::CmdExitDescription,
-        "cmd_export_description" => MessageId::CmdExportDescription,
-        "cmd_feedback_description" => MessageId::CmdFeedbackDescription,
-        "cmd_fleet_description" => MessageId::CmdFleetDescription,
-        "cmd_fork_description" => MessageId::CmdForkDescription,
-        "cmd_goal_description" => MessageId::CmdGoalDescription,
-        "cmd_help_description" => MessageId::CmdHelpDescription,
-        "cmd_hf_description" => MessageId::CmdHfDescription,
-        "cmd_home_description" => MessageId::CmdHomeDescription,
-        "cmd_overview_description" => MessageId::CmdOverviewDescription,
-        "cmd_hooks_description" => MessageId::CmdHooksDescription,
-        "cmd_import_claude_description" => MessageId::CmdImportClaudeDescription,
-        "cmd_hotbar_description" => MessageId::CmdHotbarDescription,
-        "cmd_init_description" => MessageId::CmdInitDescription,
-        "cmd_jobs_description" => MessageId::CmdJobsDescription,
-        "cmd_lane_description" => MessageId::CmdLaneDescription,
-        "cmd_links_description" => MessageId::CmdLinksDescription,
-        "cmd_load_description" => MessageId::CmdLoadDescription,
-        "cmd_login_description" => MessageId::CmdLoginDescription,
-        "cmd_logout_description" => MessageId::CmdLogoutDescription,
-        "cmd_lsp_description" => MessageId::CmdLspDescription,
-        "cmd_mcp_description" => MessageId::CmdMcpDescription,
-        "cmd_memory_description" => MessageId::CmdMemoryDescription,
-        "cmd_mode_description" => MessageId::CmdModeDescription,
-        "cmd_model_db_description" => MessageId::CmdModelDbDescription,
-        "cmd_router_description" => MessageId::CmdRouterDescription,
-        "cmd_model_description" => MessageId::CmdModelDescription,
-        "cmd_models_description" => MessageId::CmdModelsDescription,
-        "cmd_network_description" => MessageId::CmdNetworkDescription,
-        "cmd_new_description" => MessageId::CmdNewDescription,
-        "cmd_note_description" => MessageId::CmdNoteDescription,
-        "cmd_permissions_description" => MessageId::CmdPermissionsDescription,
-        "cmd_pet_description" => MessageId::CmdPetDescription,
-        "cmd_pin_description" => MessageId::CmdPinDescription,
-        "cmd_plugin_description" => MessageId::CmdPluginDescription,
-        "cmd_plugin_detail_description" => MessageId::CmdPluginDetailDescription,
-        "cmd_preview_request_description" => MessageId::CmdPreviewRequestDescription,
-        "cmd_profile_description" => MessageId::CmdProfileDescription,
-        "cmd_provider_description" => MessageId::CmdProviderDescription,
-        "cmd_purge_description" => MessageId::CmdPurgeDescription,
-        "cmd_queue_description" => MessageId::CmdQueueDescription,
-        "cmd_relay_description" => MessageId::CmdRelayDescription,
-        "cmd_remote_control_description" => MessageId::CmdRemoteControlDescription,
-        "cmd_remote_env_description" => MessageId::CmdRemoteEnvDescription,
-        "cmd_rename_description" => MessageId::CmdRenameDescription,
-        "cmd_restore_description" => MessageId::CmdRestoreDescription,
-        "cmd_resume_description" => MessageId::CmdResumeDescription,
-        "cmd_role_description" => MessageId::CmdRoleDescription,
-        "cmd_receipts_description" => MessageId::CmdReceiptsDescription,
-        "cmd_retry_description" => MessageId::CmdRetryDescription,
-        "cmd_review_description" => MessageId::CmdReviewDescription,
-        "cmd_rlm_description" => MessageId::CmdRlmDescription,
-        "cmd_save_description" => MessageId::CmdSaveDescription,
-        "cmd_sessions_description" => MessageId::CmdSessionsDescription,
-        "cmd_settings_description" => MessageId::CmdSettingsDescription,
-        "cmd_setup_description" => MessageId::CmdSetupDescription,
-        "cmd_share_description" => MessageId::CmdShareDescription,
-        "cmd_sidebar_description" => MessageId::CmdSidebarDescription,
-        "cmd_skill_description" => MessageId::CmdSkillDescription,
-        "cmd_skills_description" => MessageId::CmdSkillsDescription,
-        "cmd_stash_description" => MessageId::CmdStashDescription,
-        "cmd_status_description" => MessageId::CmdStatusDescription,
-        "cmd_statusline_description" => MessageId::CmdStatuslineDescription,
-        "cmd_structcopy_description" => MessageId::CmdStructcopyDescription,
-        "cmd_agent_profiles_description" => MessageId::CmdAgentProfilesDescription,
-        "cmd_subagents_description" => MessageId::CmdSubagentsDescription,
-        "cmd_system_description" => MessageId::CmdSystemDescription,
-        "cmd_task_description" => MessageId::CmdTaskDescription,
-        "cmd_theme_description" => MessageId::CmdThemeDescription,
-        "cmd_title_description" => MessageId::CmdTitleDescription,
-        "cmd_tokens_description" => MessageId::CmdTokensDescription,
-        "cmd_tools_description" => MessageId::CmdToolsDescription,
-        "cmd_translate_description" => MessageId::CmdTranslateDescription,
-        "cmd_tree_description" => MessageId::CmdTreeDescription,
-        "cmd_trust_description" => MessageId::CmdTrustDescription,
-        "cmd_turn_inspect_description" => MessageId::CmdTurnInspectDescription,
-        "kb_live_transcript" => MessageId::KbLiveTranscript,
-        "cmd_undo_description" => MessageId::CmdUndoDescription,
-        "cmd_update_description" => MessageId::CmdUpdateDescription,
-        "cmd_verbose_description" => MessageId::CmdVerboseDescription,
-        "cmd_voice_control_description" => MessageId::CmdVoiceControlDescription,
-        "cmd_voice_description" => MessageId::CmdVoiceDescription,
-        "cmd_voice_send_description" => MessageId::CmdVoiceSendDescription,
-        "cmd_workflow_description" => MessageId::CmdWorkflowDescription,
-        "cmd_workflows_description" => MessageId::CmdWorkflowsDescription,
-        "cmd_view_plan_description" => MessageId::CmdViewPlanDescription,
-        "cmd_worktree_description" => MessageId::CmdWorktreeDescription,
-        "cmd_workspace_description" => MessageId::CmdWorkspaceDescription,
-        _ => return None,
-    })
-}
-
 // ---------------------------------------------------------------------------
 // Capability facet adapters (D1)
 // ---------------------------------------------------------------------------

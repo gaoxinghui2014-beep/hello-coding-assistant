@@ -40,6 +40,10 @@ impl<C: RegisterCommand<DebugCommandResult>> RegisterCommand<CommandResult>
 }
 
 impl CommandGroup for DebugCommands {
+    fn id(&self) -> &'static str {
+        "debug"
+    }
+
     fn commands(&self) -> &'static [Box<dyn Command>] {
         static COMMANDS: std::sync::OnceLock<Vec<Box<dyn Command>>> = std::sync::OnceLock::new();
         COMMANDS.get_or_init(|| {

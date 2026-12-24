@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "{count} mensagens anteriores ocultas",
   "CmdViewDescription": "Abrir a visão de agentes: todas as conversas e workers do Fleet lado a lado",
   "ConfigLabelAgentViewOnStart": "Abrir a visão de agentes ao iniciar",
-  "ConfigHintAgentViewOnStart": "iniciar na visão de agentes em vez de uma única conversa"
+  "ConfigHintAgentViewOnStart": "iniciar na visão de agentes em vez de uma única conversa",
+  "CmdLlmModeDescription": "Mostra ou alterna a rota do LLM: direto ao provedor ou pela ponte Hermes",
+  "CmdLlmModeStatus": "Modo do LLM: {mode}",
+  "CmdLlmModeUsage": "Uso: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Mostra ou define o endereço da ponte LLM do Hermes",
+  "CmdHermesUrlStatus": "Ponte Hermes: {url}",
+  "CmdHermesUrlUsage": "Uso: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "Endereço de ponte não utilizável: {error}",
+  "CmdHermesUrlDirect": "O modo do LLM é direct, então o endereço vale após /llm-mode hermes. Adicione --save para persisti-lo.",
+  "CmdLlmRouteSaved": "Salvo em config.toml: {setting}",
+  "CmdLlmGatewayHealthy": "Ponte acessível: as solicitações ao modelo passam por ela.",
+  "CmdLlmGatewayCooling": "Ponte inacessível: a rota direta será usada por mais {secs} s.",
+  "CmdLlmGatewayUnprobed": "Endereço da ponte definido; ele será testado na próxima solicitação ao modelo."
 }

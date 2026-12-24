@@ -3090,5 +3090,17 @@
   "AgentViewEarlierOmitted": "Ẩn {count} tin nhắn trước đó",
   "CmdViewDescription": "Mở chế độ xem tác nhân: mọi cuộc trò chuyện và worker Fleet cạnh nhau",
   "ConfigLabelAgentViewOnStart": "Mở chế độ xem tác nhân khi khởi động",
-  "ConfigHintAgentViewOnStart": "khởi động trong chế độ xem tác nhân thay vì một cuộc trò chuyện"
+  "ConfigHintAgentViewOnStart": "khởi động trong chế độ xem tác nhân thay vì một cuộc trò chuyện",
+  "CmdLlmModeDescription": "Hiện hoặc chuyển tuyến LLM: nối trực tiếp tới nhà cung cấp hoặc đi qua cổng Hermes",
+  "CmdLlmModeStatus": "Chế độ LLM: {mode}",
+  "CmdLlmModeUsage": "Cách dùng: /llm-mode [direct|hermes] [--save]",
+  "CmdHermesUrlDescription": "Hiện hoặc đặt địa chỉ của cổng LLM Hermes",
+  "CmdHermesUrlStatus": "Cổng Hermes: {url}",
+  "CmdHermesUrlUsage": "Cách dùng: /hermes-url [URL] [--save]",
+  "CmdHermesUrlRejected": "Địa chỉ không dùng được làm cổng: {error}",
+  "CmdHermesUrlDirect": "Chế độ LLM là direct nên địa chỉ có hiệu lực sau /llm-mode hermes. Thêm --save để lưu.",
+  "CmdLlmRouteSaved": "Đã lưu vào config.toml: {setting}",
+  "CmdLlmGatewayHealthy": "Cổng kết nối được: các yêu cầu tới mô hình sẽ đi qua cổng.",
+  "CmdLlmGatewayCooling": "Cổng không kết nối được: tuyến trực tiếp được dùng thêm {secs} giây.",
+  "CmdLlmGatewayUnprobed": "Đã đặt địa chỉ cổng; cổng sẽ được kiểm tra ở yêu cầu mô hình tiếp theo."
 }

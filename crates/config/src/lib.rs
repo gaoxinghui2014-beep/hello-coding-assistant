@@ -141,4 +141,6 @@ pub use stream_timeouts::*;
 pub use telemetry::*;
 
 #[cfg(test)]
+mod hermes_tests;
+#[cfg(test)]
 mod tests;
