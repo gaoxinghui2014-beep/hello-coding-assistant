@@ -678,6 +678,9 @@ impl ComposerState {
     }
 
     pub fn history_up(&mut self) {
+        if self.history_index.is_none() {
+            self.sync_session_history();
+        }
         if self.input_history.is_empty() {
             return;
         }
@@ -702,6 +705,23 @@ impl ComposerState {
         self.selected_attachment_index = None;
         self.slash_menu_hidden = false;
         self.paste_burst.clear_after_explicit_paste();
+    }
+
+    /// Replace the in-memory recall list with the prompts typed in the current
+    /// session, read from `prompt_history/<session>.jsonl`. A session that is
+    /// not known yet (some tests, a session still being created) keeps the
+    /// in-memory list as it is.
+    fn sync_session_history(&mut self) {
+        if self.max_input_history == 0 {
+            self.input_history.clear();
+            return;
+        }
+        let Some(session) = self.current_session_id.as_deref() else {
+            return;
+        };
+        let mut entries = crate::composer_history::load_session_history(session);
+        entries.drain(..entries.len().saturating_sub(self.max_input_history));
+        self.input_history = entries;
     }
 
     fn clear_input_history_navigation(&mut self) {
@@ -1601,6 +1621,9 @@ impl App {
         if self.composer_history_search.is_some() {
             return;
         }
+        if self.current_session_id.is_some() {
+            self.sync_session_history();
+        }
         // Expand any truncated paste first so the history search seed
         // contains the full text, not the truncated preview (#3263).
         self.auto_expand_oversized_paste();
@@ -1811,10 +1834,14 @@ impl App {
             self.input_history.drain(0..excess);
         }
         // Mirror prompts and commands to the persisted cross-session history
-        // so arrow-up recall works across restarts (#366, #6006). A history
-        // limit of zero saves nothing (U01-m2).
+        // so arrow-up recall works across restarts (#366, #6006) and to the
+        // session's own file, which is what Up-arrow recalls by default. A
+        // history limit of zero saves nothing (U01-m2).
         if self.max_input_history > 0 {
             crate::composer_history::append_history(&input);
+            if let Some(session) = self.current_session_id.as_deref() {
+                crate::composer_history::record_session_entry(session, &input);
+            }
         }
         self.history_index = None;
         self.history_navigation_draft = None;

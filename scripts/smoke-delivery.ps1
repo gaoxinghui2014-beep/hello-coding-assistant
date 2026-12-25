@@ -11,17 +11,21 @@ function Stop-Smoke([string]$Message) {
     exit 1
 }
 
-function Test-HermesGateway([string]$Executable, [int]$TimeoutSeconds) {
-    $process = Start-Process -FilePath $Executable -PassThru -WindowStyle Hidden
+function Test-HermesGateway([string]$Executable, [string]$DataDir, [int]$TimeoutSeconds) {
+    $arguments = "serve --port 8001 --data-dir `"$DataDir`" --evolve off"
+    $process = Start-Process -FilePath $Executable -ArgumentList $arguments -PassThru -WindowStyle Hidden
     try {
         $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
         while ((Get-Date) -lt $deadline) {
             if ($process.HasExited) { return "gateway exited early with code $($process.ExitCode)" }
             try {
-                $response = Invoke-WebRequest -Uri 'http://127.0.0.1:8001/v1/models' -UseBasicParsing -TimeoutSec 2
+                $response = Invoke-WebRequest -Uri 'http://127.0.0.1:8001/hermes/health' -UseBasicParsing -TimeoutSec 2
                 if ($response.StatusCode -eq 200) {
-                    Write-Host 'Hermes gateway reachable on 127.0.0.1:8001.'
-                    return ''
+                    $health = $response.Content | ConvertFrom-Json
+                    if ($health.status -eq 'ok') {
+                        Write-Host "Hermes agent server reachable on 127.0.0.1:8001 (version $($health.version))."
+                        return ''
+                    }
                 }
             } catch {
             }
@@ -76,7 +80,9 @@ try {
 
 $hermes = @($manifest.files) | Where-Object { $_.path -eq 'bin/hermes-agent-server.exe' } | Select-Object -First 1
 if ($hermes) {
-    $gatewayProblem = Test-HermesGateway ([System.IO.Path]::Combine($deliveryRoot, $hermes.path)) $TimeoutSeconds
+    $hermesData = [System.IO.Path]::Combine($deliveryRoot, 'hermes/data')
+    New-Item -ItemType Directory -Force -Path $hermesData | Out-Null
+    $gatewayProblem = Test-HermesGateway ([System.IO.Path]::Combine($deliveryRoot, $hermes.path)) $hermesData $TimeoutSeconds
     if ($gatewayProblem) { Stop-Smoke $gatewayProblem }
 } else {
     Write-Host 'Hermes gateway: not bundled; the delivery runs in direct LLM mode (plan gate G1, degraded branch).'

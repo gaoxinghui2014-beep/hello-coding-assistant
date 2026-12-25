@@ -13,6 +13,8 @@ mod exit;
 mod feedback;
 #[cfg(test)]
 mod fleet;
+mod hermes_store;
+mod history;
 #[cfg(test)]
 mod lane;
 mod llm_route;
@@ -140,6 +142,26 @@ impl CommandGroup for CoreCommands {
             Box::new(
                 ContextualCommand::from_contract::<llm_route::HermesUrlCmd>()
                     .expect("hermes-url registration"),
+            ),
+            Box::new(
+                ContextualCommand::from_contract::<hermes_store::HermesSkillsCmd>()
+                    .expect("hermes-skills registration"),
+            ),
+            Box::new(
+                ContextualCommand::from_contract::<hermes_store::HermesMemoryCmd>()
+                    .expect("hermes-memory registration"),
+            ),
+            Box::new(
+                ContextualCommand::from_contract::<hermes_store::HermesEvolveCmd>()
+                    .expect("hermes-evolve registration"),
+            ),
+            Box::new(
+                ContextualCommand::from_contract::<hermes_store::HermesStatusCmd>()
+                    .expect("hermes-status registration"),
+            ),
+            Box::new(
+                ContextualCommand::from_contract::<history::HistoryCmd>()
+                    .expect("history registration"),
             ),
         ])
     }

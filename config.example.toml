@@ -1878,15 +1878,21 @@ base_url = "https://integrate.api.nvidia.com/v1"
 # An OpenAI- and Anthropic-compatible relay that model traffic goes through
 # while mode = "hermes". The provider route (model, key, endpoint) is
 # unchanged. A gateway that cannot be reached is bypassed for 60 seconds and
-# requests go to the provider directly.
+# requests go to the provider directly. The bundled `hermes-agent-server`
+# observes relayed sessions and slowly turns them into memory notes and
+# guarded skills that later sessions are shown:
+#   bin/hermes-agent-server serve --port 8001 --data-dir hermes/data --evolve on
+#   bin/hermes-agent-server status --data-dir hermes/data
 # `--llm-mode` / `--hermes-url` and CODING_ASSISTANT_LLM_MODE / CODING_ASSISTANT_HERMES_URL
 # override this table (see docs/LLM_GATEWAY.md). With `bin` set, hermes mode
 # starts that program and restarts it with backoff when it exits.
+# CODING_ASSISTANT_HERMES_MEMORY_INJECT=on turns memory injection on before
+# the server's own settings file exists.
 # ─────────────────────────────────────────────────────────────────────────────────
 # [hermes]
 # mode = "direct" # direct | hermes
 # url = "http://127.0.0.1:8001" # plain HTTP is accepted for loopback hosts only
 # bin = "bin/hermes-agent-server" # optional; a relative path starts from the launch directory
-# args = ["serve"]
+# args = ["serve", "--port", "8001"]
 # [hermes.env]
 # HERMES_DATA_DIR = "hermes/data"

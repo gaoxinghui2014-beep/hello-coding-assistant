@@ -1264,3 +1264,23 @@ surfaces = { tui = "preview", api = "preview" }
 since = "unreleased"
 docs = "docs/LLM_GATEWAY.md"
 owner = "crates/engine/src/llm_gateway/mod.rs"
+
+[[feature]]
+id = "hermes-self-evolution"
+name = "Hermes self-evolution"
+summary = "The Hermes agent server relay observes relayed sessions, distils them into character-budgeted memory notes and guarded skills, and injects what fits into later sessions."
+status = "experimental"
+surfaces = { tui = "preview", api = "preview" }
+since = "unreleased"
+docs = "docs/LLM_GATEWAY.md"
+owner = "crates/hermes-agent-server/src/lib.rs"
+
+[[feature]]
+id = "session-prompt-history"
+name = "Session prompt history"
+summary = "Up-arrow and history search recall the current session only from prompt_history/<session>.jsonl (100 entries per session); /history lists and clears them."
+status = "experimental"
+surfaces = { tui = "preview" }
+since = "unreleased"
+docs = "docs/CONFIGURATION.md"
+owner = "crates/tui/src/composer_history.rs"

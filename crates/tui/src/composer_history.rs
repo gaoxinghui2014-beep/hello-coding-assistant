@@ -36,9 +36,14 @@ use std::time::Duration;
 /// are < 200 chars, so 1000 entries ≈ 200 KB) and bounds startup load
 /// time.
 pub const MAX_HISTORY_ENTRIES: usize = 1000;
+/// Hard cap on the entries kept for one session under `prompt_history/`.
+pub const SESSION_HISTORY_ENTRIES: usize = 100;
+/// The most session files kept in `prompt_history/`; the oldest are removed.
+pub const MAX_SESSION_FILES: usize = 200;
 
 const HISTORY_FILE_NAME: &str = "composer_history.jsonl";
 const LEGACY_HISTORY_FILE_NAME: &str = "composer_history.txt";
+const SESSION_HISTORY_DIR: &str = "prompt_history";
 
 fn default_history_path() -> Option<PathBuf> {
     // Submitting a prompt in a UI test appends to the history; an unsealed test
@@ -317,17 +322,148 @@ fn append_history_entries_to<'a>(
         entries.drain(0..excess);
     }
 
-    let payload = entries
-        .iter()
-        .map(|entry| serde_json::to_string(entry).expect("serializing a string cannot fail"))
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
+    let payload = encode_entries(&entries);
     if let Err(err) = write_history_atomic(path, payload.as_bytes()) {
         tracing::warn!(
             "Failed to persist composer history at {}: {err}",
             path.display()
         );
+    }
+}
+
+fn encode_entries(entries: &[String]) -> String {
+    entries
+        .iter()
+        .map(|entry| serde_json::to_string(entry).expect("serializing a string cannot fail"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n"
+}
+
+/// `prompt_history/` under the Coding Assistant state root: one JSONL file per
+/// session, so Up-arrow recalls what was typed in this session and nothing
+/// from the others.
+fn session_history_dir() -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(dir) = crate::test_support::unsealed_state_dir(SESSION_HISTORY_DIR) {
+        return Some(dir);
+    }
+    coding_assistant_config::resolve_state_dir(SESSION_HISTORY_DIR).ok()
+}
+
+fn session_file_name(session: &str) -> Option<String> {
+    let session = session.trim();
+    (!session.is_empty()
+        && session.len() <= 128
+        && session
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_')))
+    .then(|| format!("{session}.jsonl"))
+}
+
+fn load_session_history_in(dir: &Path, session: &str) -> Vec<String> {
+    let Some(file) = session_file_name(session) else {
+        return Vec::new();
+    };
+    let mut entries = load_history_from(&dir.join(file));
+    entries.drain(..entries.len().saturating_sub(SESSION_HISTORY_ENTRIES));
+    entries
+}
+
+/// The prompts typed in one session, oldest first, at most
+/// [`SESSION_HISTORY_ENTRIES`] of them. A session with no file yet has none.
+#[must_use]
+pub fn load_session_history(session: &str) -> Vec<String> {
+    let Some(dir) = session_history_dir() else {
+        return Vec::new();
+    };
+    load_session_history_in(&dir, session)
+}
+
+fn record_session_entry_in(dir: &Path, session: &str, entry: &str) -> bool {
+    let Some(file) = session_file_name(session) else {
+        return false;
+    };
+    if let Err(err) = fs::create_dir_all(dir) {
+        tracing::warn!(
+            "Failed to create prompt history dir {}: {err}",
+            dir.display()
+        );
+        return false;
+    }
+    let path = dir.join(file);
+    let mut entries = match read_history_from(&path) {
+        Ok(entries) => entries,
+        Err(err) => {
+            tracing::warn!(
+                "Not rewriting prompt history at {}: reading it failed: {err}",
+                path.display()
+            );
+            return false;
+        }
+    };
+    if !push_history_entry(&mut entries, entry.trim()) {
+        return false;
+    }
+    entries.drain(..entries.len().saturating_sub(SESSION_HISTORY_ENTRIES));
+    if let Err(err) = write_history_atomic(&path, encode_entries(&entries).as_bytes()) {
+        tracing::warn!(
+            "Failed to persist prompt history at {}: {err}",
+            path.display()
+        );
+        return false;
+    }
+    prune_session_files(dir, MAX_SESSION_FILES);
+    true
+}
+
+/// Remember one submitted entry for a session. Empty input, a consecutive
+/// duplicate, and a session id that is not a plain file name are ignored.
+pub fn record_session_entry(session: &str, entry: &str) -> bool {
+    let Some(dir) = session_history_dir() else {
+        return false;
+    };
+    record_session_entry_in(&dir, session, entry)
+}
+
+fn clear_session_history_in(dir: &Path, session: &str) -> Result<bool, String> {
+    let Some(file) = session_file_name(session) else {
+        return Ok(false);
+    };
+    match fs::remove_file(dir.join(file)) {
+        Ok(()) => Ok(true),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(err.to_string()),
+    }
+}
+
+/// Forget the prompts of one session. Returns whether there was a file.
+pub fn clear_session_history(session: &str) -> Result<bool, String> {
+    let Some(dir) = session_history_dir() else {
+        return Ok(false);
+    };
+    clear_session_history_in(&dir, session)
+}
+
+fn prune_session_files(dir: &Path, keep: usize) {
+    let mut files: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let modified = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        files.push((modified, path));
+    }
+    if files.len() <= keep {
+        return;
+    }
+    files.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+    for (_, path) in files.into_iter().skip(keep) {
+        let _ = fs::remove_file(path);
     }
 }
 
@@ -661,5 +797,81 @@ mod tests {
             loaded.last()
         );
         assert!(loaded.iter().any(|line| line == "new entry 0"));
+    }
+
+    #[test]
+    fn sessions_keep_their_own_entries_and_stop_at_their_cap() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().join(SESSION_HISTORY_DIR);
+        assert!(load_session_history_in(&root, "session-a").is_empty());
+        assert!(record_session_entry_in(&root, "session-a", "first prompt"));
+        assert!(!record_session_entry_in(&root, "session-a", "first prompt"));
+        assert!(!record_session_entry_in(&root, "session-a", "   "));
+        assert!(record_session_entry_in(&root, "session-a", "second prompt"));
+        assert!(record_session_entry_in(&root, "session-b", "other session"));
+        assert_eq!(
+            load_session_history_in(&root, "session-a"),
+            ["first prompt", "second prompt"]
+        );
+        assert_eq!(load_session_history_in(&root, "session-b"), ["other session"]);
+        for index in 0..(SESSION_HISTORY_ENTRIES + 10) {
+            assert!(record_session_entry_in(
+                &root,
+                "session-a",
+                &format!("prompt {index}")
+            ));
+        }
+        let loaded = load_session_history_in(&root, "session-a");
+        assert_eq!(loaded.len(), SESSION_HISTORY_ENTRIES);
+        assert_eq!(loaded.last().map(String::as_str), Some("prompt 109"));
+        assert!(
+            !loaded.iter().any(|entry| entry == "first prompt"),
+            "oldest entries are pruned first"
+        );
+        assert_eq!(load_session_history_in(&root, "session-b"), ["other session"]);
+        assert!(
+            !record_session_entry_in(&root, "../escape", "x"),
+            "a session id that is not a plain file name is refused"
+        );
+        assert!(!root.join("../escape.jsonl").exists());
+    }
+
+    #[test]
+    fn clearing_forgets_one_session_and_pruning_keeps_the_newest_files() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().join(SESSION_HISTORY_DIR);
+        let now = std::time::SystemTime::now();
+        for (index, session) in ["session-a", "session-b", "session-c"].iter().enumerate() {
+            assert!(record_session_entry_in(&root, session, "prompt"));
+            let path = root.join(format!("{session}.jsonl"));
+            let stamp = now - Duration::from_secs(60 * (3 - index as u64));
+            fs::File::options()
+                .write(true)
+                .open(&path)
+                .and_then(|file| file.set_modified(stamp))
+                .expect("set modification time");
+        }
+        assert!(clear_session_history_in(&root, "session-a").expect("clear"));
+        assert!(!clear_session_history_in(&root, "session-a").expect("already clear"));
+        assert!(load_session_history_in(&root, "session-a").is_empty());
+        assert!(!load_session_history_in(&root, "session-b").is_empty());
+
+        assert!(record_session_entry_in(&root, "session-a", "again"));
+        let path = root.join("session-a.jsonl");
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .and_then(|file| file.set_modified(now - Duration::from_secs(600)))
+            .expect("age session-a");
+
+        fs::write(root.join("notes.txt"), "kept").expect("write");
+        prune_session_files(&root, 2);
+        let mut names: Vec<String> = fs::read_dir(&root)
+            .expect("read dir")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["notes.txt", "session-b.jsonl", "session-c.jsonl"]);
     }
 }

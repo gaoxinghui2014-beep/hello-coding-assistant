@@ -1387,6 +1387,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "coding-assistant-hermes-agent-server"
+version = "0.10.6"
+dependencies = [
+ "async-stream",
+ "axum",
+ "bytes",
+ "chrono",
+ "clap",
+ "coding-assistant-hermes-evolution",
+ "dirs 7.0.0",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "wiremock",
+]
+
+[[package]]
+name = "coding-assistant-hermes-evolution"
+version = "0.10.6"
+dependencies = [
+ "chrono",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "coding-assistant-hooks"
 version = "0.10.6"
 dependencies = [

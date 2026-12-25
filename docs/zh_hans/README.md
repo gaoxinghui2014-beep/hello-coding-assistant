@@ -37,7 +37,7 @@
 把 Coding Assistant 配置成最顺手的样子。
 
 1. [CONFIGURATION.md](./CONFIGURATION.md) —— 完整配置参考（最大的文档，可分章节阅读）
-2. [LLM_GATEWAY.md](./LLM_GATEWAY.md) —— Hermes LLM 网关：模型请求经本地网关转发，网关不可用时自动回退直连
+2. [LLM_GATEWAY.md](./LLM_GATEWAY.md) —— Hermes LLM 网关与自进化：模型请求经本地网关转发、观察会话并提炼记忆与技能，网关不可用时自动回退直连
 3. [Fleet](./FLEET.md) —— Fleet：已保存的模型与角色名册，用于多智能体运行的成员选择
 4. [FLEET_WORKFLOW_TUTORIAL.md](./FLEET_WORKFLOW_TUTORIAL.md) —— 从零跑通一次 Fleet 加工作流编排
 5. [MCP.md](./MCP.md) —— MCP（模型上下文协议）服务器接入
@@ -74,7 +74,7 @@
 5. [PLUGIN_AUTHORING.md](./PLUGIN_AUTHORING.md) —— 从最小的 Skills 示例开始编写、审查并启用插件
 6. [BUILD_PERFORMANCE.md](./BUILD_PERFORMANCE.md) —— 构建性能：本仓库的编译缓存与目录拓扑
 7. [LOCALIZATION.md](./LOCALIZATION.md) —— 本地化：网站、界面与文档三层表面的现状
-8. [REBRAND.md](./REBRAND.md) —— 从 DeepSeek TUI 到 Coding Assistant 的更名历史与兼容路径
+8. [REBRAND.md](./REBRAND.md) —— 迁至 Coding Assistant：改名清单、状态导入与占位端点
 9. [AGENT_ETHOS.md](./AGENT_ETHOS.md) —— 智能体准则：Coding Assistant 希望智能体成为什么样的工作伙伴
 10. [AUTHORIZATION_ORDER.md](./AUTHORIZATION_ORDER.md) —— 授权顺序：工具可用性、钩子、权限规则与审批姿态的判定次序
 11. [AUTOMATIC_WORKFLOWS.md](./AUTOMATIC_WORKFLOWS.md) —— 自动工作流：用 Python 工作流编排多个智能体的时机与控制方式

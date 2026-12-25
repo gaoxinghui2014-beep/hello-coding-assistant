@@ -98,7 +98,7 @@ is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
 - [Contributors](CONTRIBUTORS.md)
 - [Changelog archive](CHANGELOG_ARCHIVE.md) and the
   [lifecycle outbox changelog](design/changelog-lifecycle-outbox.md)
-- [Rebrand: DeepSeek TUI to Coding Assistant](REBRAND.md) and
+- [Rebrand: moving to Coding Assistant](REBRAND.md) and
   [legacy `.deepseek/` paths](LEGACY_PATHS.md)
 - Third-party notices for [adapted designs](THIRD_PARTY_NOTICES.md) and
   [vendored sources](../THIRD_PARTY_NOTICES.md)

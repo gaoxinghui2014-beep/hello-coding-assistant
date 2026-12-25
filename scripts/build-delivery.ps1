@@ -115,13 +115,27 @@ if (-not (Test-Path -LiteralPath $appBinary -PathType Leaf)) {
 }
 
 $hermesSource = ''
+$hermesBinary = Join-Path $repoRoot (Join-Path 'target' (Join-Path $profileDirectory 'hermes-agent-server.exe'))
 if ($SkipBuildHermes) {
     Write-Host 'Hermes gateway binary skipped (-SkipBuildHermes): the delivery runs in direct LLM mode.'
 } elseif ($HermesBin) {
     $hermesSource = (Resolve-Path -LiteralPath $HermesBin).Path
     if (-not (Test-Path -LiteralPath $hermesSource -PathType Leaf)) { throw "Hermes binary is not a file: $hermesSource" }
 } else {
-    Write-Host 'No Hermes gateway binary given (-HermesBin): the delivery runs in direct LLM mode.'
+    if (-not $DryRun -and -not (Test-Path -LiteralPath $hermesBinary -PathType Leaf)) {
+        Write-Host 'Building coding-assistant-hermes-agent-server...'
+        $hermesArguments = if ($Configuration -eq 'release') {
+            @('build', '--locked', '--release', '-p', 'coding-assistant-hermes-agent-server')
+        } else {
+            @('build', '--locked', '-p', 'coding-assistant-hermes-agent-server')
+        }
+        Invoke-Native 'cargo' $hermesArguments
+    }
+    if (Test-Path -LiteralPath $hermesBinary -PathType Leaf) {
+        $hermesSource = $hermesBinary
+    } else {
+        Write-Host 'No hermes-agent-server binary available: the delivery runs in direct LLM mode.'
+    }
 }
 
 $plan = @(

@@ -1,6 +1,7 @@
 # Smoke-test `hermes` mode against a local mock gateway: relay while the gateway is up, the direct route while it is down.
 param(
     [string]$Binary = '',
+    [string]$HermesServerBinary = '',
     [int]$GatewayPort = 8001,
     [string]$Model = 'deepseek-v4-flash',
     [switch]$KeepTemp
@@ -12,6 +13,7 @@ $sealedVariables = @(
     'CODING_ASSISTANT_LLM_MODE', 'CODING_ASSISTANT_HERMES_URL',
     'CODING_ASSISTANT_BASE_URL', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_API_KEY'
 )
+$script:ActiveGatewayUrl = ''
 $onWindows = [System.Environment]::OSVersion.Platform -eq 'Win32NT'
 
 function Stop-Smoke([string]$Message) {
@@ -89,6 +91,21 @@ function Remove-Tree([string]$Path) {
     Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+function Invoke-Json([string]$Method, [string]$Url, $Body = $null) {
+    $parameters = @{ Method = $Method; Uri = $Url; TimeoutSec = 30; ErrorAction = 'Stop' }
+    if ($null -ne $Body) {
+        $parameters['ContentType'] = 'application/json'
+        $parameters['Body'] = ($Body | ConvertTo-Json -Compress)
+    }
+    try {
+        return Invoke-RestMethod @parameters
+    } catch {
+        $detail = ''
+        if ($_.ErrorDetails -and $_.ErrorDetails.Message) { $detail = $_.ErrorDetails.Message }
+        Stop-Smoke "$Method $Url failed: $($_.Exception.Message) $detail"
+    }
+}
+
 function Write-SupervisedConfig([int]$UpstreamPort) {
     $path = Join-Path $script:TempRoot 'config-supervised.toml'
     $python = (Get-Command python -ErrorAction SilentlyContinue).Source
@@ -128,7 +145,11 @@ function Invoke-Exec([string]$Label, [string]$Mode, [string[]]$Prefix, [string]$
     foreach ($name in $sealedVariables) { $variables.Remove($name) }
     if ($Mode) {
         $variables['CODING_ASSISTANT_LLM_MODE'] = $Mode
-        if ($GatewayPort -ne 8001) { $variables['CODING_ASSISTANT_HERMES_URL'] = "http://127.0.0.1:$GatewayPort" }
+        if ($script:ActiveGatewayUrl) {
+            $variables['CODING_ASSISTANT_HERMES_URL'] = $script:ActiveGatewayUrl
+        } elseif ($GatewayPort -ne 8001) {
+            $variables['CODING_ASSISTANT_HERMES_URL'] = "http://127.0.0.1:$GatewayPort"
+        }
     }
     $process = New-Object System.Diagnostics.Process
     $process.StartInfo = $startInfo
@@ -175,6 +196,94 @@ function Invoke-Phase([string]$Label, [string]$Mode, [int]$UpstreamBefore, [int]
     Write-Host '  PASS'
 }
 
+function Invoke-HermesServerPhase([string]$ServerBinary, [int]$UpstreamPort) {
+    Write-Host 'Phase hermes-agent-server (real relay, observation, memory and skill injection)'
+    $port = Get-FreePort
+    $dataDir = Join-Path $script:TempRoot 'hermes-data'
+    $skillDir = Join-Path $dataDir 'skills\testing\smoke-flaky-test'
+    New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
+    @'
+---
+name: "smoke-flaky-test"
+category: "testing"
+description: "Stabilise a flaky smoke test before merging"
+version: "v1"
+---
+1. Run the smoke twice.
+'@ | Set-Content -LiteralPath (Join-Path $skillDir 'SKILL.md') -Encoding ASCII
+    $serverArguments = @('serve', '--port', "$port", '--data-dir', $dataDir, '--upstream', "http://127.0.0.1:$UpstreamPort", '--evolve', 'off', '--memory-inject', 'on')
+    $quoted = $serverArguments | ForEach-Object { '"' + $_ + '"' }
+    $server = Start-Process -FilePath $ServerBinary -ArgumentList ($quoted -join ' ') -PassThru -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $script:TempRoot 'hermes-server.out.log') `
+        -RedirectStandardError (Join-Path $script:TempRoot 'hermes-server.err.log')
+    try {
+        Wait-Mock $server $port 'hermes-agent-server' $true
+        $base = "http://127.0.0.1:$port"
+        $memory = Invoke-Json 'POST' "$base/hermes/memory" @{ target = 'memory'; action = 'add'; text = 'Smoke prefers focused tests.' }
+        Assert ($memory.result -eq 'true') "the real server did not store the memory note: $($memory | ConvertTo-Json -Compress)"
+        $health = Invoke-Json 'GET' "$base/hermes/health"
+        Assert ($health.status -eq 'ok') 'the real server health is not ok'
+        Assert ($health.settings.memory_inject -eq $true) 'memory injection was not switched on'
+        Assert (@($health.memory.memory.entries).Count -eq 1) 'the memory note is missing from /hermes/health'
+
+        $script:ActiveGatewayUrl = $base
+        $upstreamBefore = @(Read-Requests $script:UpstreamLog).Count
+        $first = Invoke-Exec 'hermes-server-first' 'hermes' @() $script:ConfigPath
+        Assert ($first.Code -eq 0) "hermes-server-first exited with code $($first.Code); see temp logs"
+        Assert ($first.Text -match 'mock reply:') 'hermes-server-first produced no model reply'
+        $second = Invoke-Exec 'hermes-server-second' 'hermes' @() $script:ConfigPath
+        Assert ($second.Code -eq 0) "hermes-server-second exited with code $($second.Code); see temp logs"
+        Assert ($second.Text -match 'mock reply:') 'hermes-server-second produced no model reply'
+        $script:ActiveGatewayUrl = ''
+
+        $upstream = @(Read-Requests $script:UpstreamLog)
+        Assert ($upstream.Count -eq $upstreamBefore + 2) "the real server forwarded $($upstream.Count - $upstreamBefore) request(s), expected 2"
+        $health = Invoke-Json 'GET' "$base/hermes/health"
+        Assert ($health.requests_relayed -ge 2) "health counted $($health.requests_relayed) relayed requests, expected at least 2"
+        $observations = Invoke-Json 'GET' "$base/hermes/observations"
+        $sessions = @($observations.sessions)
+        Assert ($sessions.Count -ge 1 -and $sessions.Count -le 2) "observations listed $($sessions.Count) sessions, expected 1 or 2"
+        $recorded = 0
+        foreach ($session in $sessions) {
+            $recorded += [int]$session.requests
+            $conversationPath = Join-Path $dataDir ("observations\" + $session.session + ".conversation.txt")
+            Assert (Test-Path -LiteralPath $conversationPath) "the conversation snapshot is missing: $conversationPath"
+            $conversation = Get-Content -LiteralPath $conversationPath -Raw
+            Assert ($conversation -match '\[user\]') "the conversation snapshot $($session.session) has no user message"
+            $logPath = Join-Path $dataDir ("observations\" + $session.session + ".jsonl")
+            $lines = @(Get-Content -LiteralPath $logPath | Where-Object { $_.Trim() })
+            Assert ($lines.Count -eq [int]$session.requests) "the observation log of $($session.session) has $($lines.Count) lines for $($session.requests) requests"
+            $observation = $lines[$lines.Count - 1] | ConvertFrom-Json
+            Assert ($observation.status -eq 200) "the observation of $($session.session) recorded status $($observation.status)"
+            Assert ($observation.wire -eq 'chat') "the observation of $($session.session) recorded wire $($observation.wire)"
+            Assert ($observation.reply_excerpt -match 'mock reply:') "the observation of $($session.session) has reply excerpt '$($observation.reply_excerpt)'"
+        }
+        Assert ($recorded -eq 2) "the observations recorded $recorded request(s), expected 2"
+        Assert ($health.sessions -eq $sessions.Count) "health counted $($health.sessions) sessions and the observations list $($sessions.Count)"
+        Assert ($health.skills -eq 1) "health listed $($health.skills) skills, expected 1"
+        $usagePath = Join-Path $dataDir 'skills\.usage.json'
+        Assert (Test-Path -LiteralPath $usagePath) 'the skill usage ledger is missing'
+        $usage = Get-Content -LiteralPath $usagePath -Raw | ConvertFrom-Json
+        $skillUse = $usage.'testing/smoke-flaky-test'
+        Assert ($null -ne $skillUse) 'the injected skill was not counted in the usage ledger'
+        Assert ($skillUse.use_count -eq 2) "the skill was injected $($skillUse.use_count) time(s), expected 2"
+        $evolve = Invoke-Json 'POST' "$base/hermes/evolve?wait=true"
+        Assert (@($evolve.sessions).Count -ge 1) 'evolve did not read the observed session'
+        Assert ($evolve.ok -eq $false) 'the echo mock cannot distil, so evolve should report a failure'
+        Assert ("$($evolve.error)" -match 'not a distillation') "unexpected evolve error: $($evolve.error)"
+        $memory = Invoke-Json 'GET' "$base/hermes/memory"
+        Assert ($memory.memory.entries[0] -eq 'Smoke prefers focused tests.') 'the memory note is missing from /hermes/memory'
+        $listed = Invoke-Json 'GET' "$base/hermes/skills"
+        Assert (@($listed.skills).Count -eq 1) 'the management API did not list the skill'
+        $cleared = Invoke-Json 'DELETE' "$base/hermes/memory?target=memory"
+        Assert ($cleared.cleared -eq 'memory') 'clearing memory failed'
+        Write-Host '  PASS'
+    } finally {
+        $script:ActiveGatewayUrl = ''
+        Stop-Mock $server
+    }
+}
+
 if (-not $Binary) {
     foreach ($buildProfile in @('debug', 'release')) {
         $candidate = Join-Path $repoRoot "target\$buildProfile\coding-assistant.exe"
@@ -188,6 +297,22 @@ if (-not $Binary -or -not (Test-Path -LiteralPath $Binary -PathType Leaf)) {
     Stop-Smoke 'coding-assistant binary not found; build it or pass -Binary'
 }
 $Binary = (Resolve-Path -LiteralPath $Binary).Path
+if (-not $HermesServerBinary) {
+    foreach ($candidate in @(
+            (Join-Path $repoRoot 'target\debug\hermes-agent-server.exe'),
+            (Join-Path $repoRoot 'target\release\hermes-agent-server.exe'),
+            (Join-Path $repoRoot 'target\hermes\debug\hermes-agent-server.exe')
+        )) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $HermesServerBinary = $candidate
+            break
+        }
+    }
+}
+if (-not $HermesServerBinary -or -not (Test-Path -LiteralPath $HermesServerBinary -PathType Leaf)) {
+    Stop-Smoke 'hermes-agent-server binary not found; build it (cargo build -p coding-assistant-hermes-agent-server) or pass -HermesServerBinary'
+}
+$HermesServerBinary = (Resolve-Path -LiteralPath $HermesServerBinary).Path
 if (Test-PortOpen $GatewayPort) {
     Stop-Smoke "port $GatewayPort is already in use; free it or pass -GatewayPort"
 }
@@ -200,6 +325,7 @@ $script:GatewayLog = Join-Path $script:TempRoot 'gateway.jsonl'
 New-Item -ItemType Directory -Path $script:SealedHome, $script:Workspace -Force | Out-Null
 
 Write-Host "Binary: $Binary"
+Write-Host "Hermes agent server: $HermesServerBinary"
 $upstream = $null
 $gateway = $null
 try {
@@ -238,6 +364,7 @@ base_url = "http://127.0.0.1:$upstreamPort"
         Wait-Mock $null $GatewayPort 'supervised gateway' $false
         Write-Host '  the supervised gateway stopped with its Coding Assistant process'
     }
+    Invoke-HermesServerPhase $HermesServerBinary $upstreamPort
 } finally {
     Stop-Mock $gateway
     Stop-Mock $upstream
@@ -247,5 +374,5 @@ base_url = "http://127.0.0.1:$upstreamPort"
         Remove-Tree $script:TempRoot
     }
 }
-Write-Host 'Smoke passed (7 phases).'
+Write-Host 'Smoke passed (8 phases).'
 exit 0

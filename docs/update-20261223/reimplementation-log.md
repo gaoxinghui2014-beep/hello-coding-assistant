@@ -125,6 +125,8 @@
 | A6 | M3 的实现接缝 | 采用“只改传输目标、不改语义路由”的方案：在 `CodewhaleClient` 的出站口把 URL 指向网关；回退信号用 `LlmError::ConnectError` 且请求确未发出（`NotDispatched`），重试不会造成重复发送 | 供复核 |
 | A7 | M3 的失败判定 | 网关只在“连接失败”时熔断（TCP 探测不通或 `ConnectError`），60 秒内直接走直连；HTTP 4xx/5xx（鉴权、限流等）**不**触发熔断，按上游原有重试策略处理——避免把模型侧错误误判成网关宕机 | 供复核 |
 
+**用户答复（2026-12-25）**：A2 → 上箭头默认回忆范围改为**仅当前会话**；A4 → 环境变量主名用 `CODING_ASSISTANT_LLM_MODE`，并且彻底抹掉 CODEWHALE 品牌内容，把项目改造成自己的 CODING_ASSISTANT 产品，继续落地本目录文档。
+
 ### 8. M2 命令速查表生成 —— ✅ 完成（首版）
 
 目标（计划 M2）：速查表由 `codewhale docs-manifest` + 语言包生成，带漂移检查，不再手工维护。
@@ -170,4 +172,20 @@
 | 8 | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-hermes-relay.ps1 -Binary target/debug/codewhale.exe` | ✅ 8 个阶段全部 PASS（§6 第 25、38 行） |
 | 9 | `python scripts/check-file-size-budget.py`、`python scripts/release/compile-changelog.py --check` | ✅ 均 exit 0（§6 第 16–17 行） |
 | 10 | `cargo test -p codewhale-cli --lib`（M0 DoD） | ✅ `RUST_MIN_STACK=16777216` 下 419 passed / 0 failed（§6 第 37 行） |
+
+### 11. 第二轮：彻底更名、Hermes 自进化服务、A2/M4 与 hermes 命令（2026-12-25）
+
+用户答复见 §7 末尾。按本目录文档继续落地，并把上游 CODEWHALE 品牌全部替换为 CODING_ASSISTANT。
+
+| 切片 | 内容 | 状态 |
+| --- | --- | --- |
+| 全仓更名（用户提交 `d96ea19`） | Codewhale → Coding Assistant：`coding-assistant`（命令 / 包 / crate 名）、`coding_assistant`（Rust 标识符）、`CODING_ASSISTANT_*`（环境变量）、`CodingAssistant`（类型）、"Coding Assistant"（文案）、短别名 `ca`；路径 `git mv`（`vendor/coding-assistant-ratatui`、`crates/*/coding-assistant-notices/`、`crates/plugins/src/marketplace/parsers/coding_assistant.rs` 等）；`docs/update-20261223/`、LICENSE / NOTICE、`.mailmap`、`.github/AUTHOR_MAP`、`docs/CONTRIBUTORS.md` 有意不改；已签发令牌/协议前缀（`cwwb_`、`cwrp_`、`cwrc_`、`cwc_key`、`cwmt_` 等）保持不变 | ✅ 已提交；本轮补修见下 |
+| 更名语义补修 | `dsh_remote.rs`：`HOST_NAME = "codingassistant"`（机械替换成带连字符的名字会让仿冒校验永远不命中）并更新测试夹具；`llm_gateway` 合并为单一 `CODING_ASSISTANT_LLM_MODE` / `CODING_ASSISTANT_HERMES_URL`（取消旧别名）；provider 描述符 / `provider_toml` / `runtime::config` 的 `coding_assistant` 表字段与 `ca-api` 别名；responses dialect 命名空间 `coding_assistant`；`smoke-hermes-relay.ps1` 删除已失效的旧环境变量阶段 | ✅ `cargo check --locked -p coding-assistant-cli` exit 0（41m25s，零 error/warning） |
+| 引擎：上游地址头 | `crates/engine/src/client/gateway.rs` 新增 `UPSTREAM_HEADER`（`x-coding-assistant-upstream`）、`active_transport_gateway`、`messages_transport`、`chat_upstream_url`、`send_prepared_json`、`open_chat_stream_response`、`anthropic_request`；`PreparedRequest.upstream_url`；`client.rs` / `chat.rs` / `anthropic.rs` 改走这些助手（`chat.rs` 11115 行 < 预算 11143，`anthropic.rs` 4032 < 4044） | ✅ 编译通过；单测结果见 §11.5 |
+| `crates/hermes-evolution`（新，包 `coding-assistant-hermes-evolution`） | `memory`（`MEMORY.md` 2200 字符、`USER.md` 1375 字符、`\n§\n` 分隔、注入扫描、字符预算）、`redact`（私钥 / JWT / 具名密钥 / Bearer / `secret=value` / URL 凭据）、`guard`（14 条危险配方 + 凭据 + 路径安全名称）、`skill`（`skills/<category>/<name>/SKILL.md`，sha256 前 16 hex 版本、`improve_skill`）、`usage`（`.usage.json`、stale 报告）、`observe`（chat / messages 两线，SSE 与整包；会话键 = 系统提示词 + 工具清单 SHA-256 前 16 hex）、`inject`（6000 字符预算；Anthropic 数组型 system 在最后一个 block 前插入以保留 `cache_control`）、`select`（词重叠 ≤ 2 个技能）、`distill`（JSON 提炼解析 + `apply_distillation`） | ✅ 25 项单测通过（`target/hermes`）；已 rustfmt |
+| `crates/hermes-agent-server`（新，二进制 `hermes-agent-server`） | `serve`（只接受回环监听；`--port/--listen/--data-dir/--upstream/--memory-inject/--skills-inject/--evolve/--evolve-interval/--distill-model/--retention-days`；默认数据目录 `HERMES_DATA_DIR` → 主目录 `hermes/data`）；透明中继（`x-coding-assistant-upstream` 指定上游、`--upstream` 兜底；HTTPS 或回环 HTTP；拒绝转发给自己、带 `x-coding-assistant-relayed: 1` 的循环返回 508；SSE 逐块透传）；观测写 `observations/<session>.jsonl` 与 `.conversation.txt`（去凭据）；每会话冻结注入（`state/injections/<session>.json`）；后台提炼循环 + `POST /hermes/evolve[?wait=true]`；`state/last_distillation.json`；管理 API `/hermes/{health,settings,skills,skills/{cat}/{name},memory,evolve,observations}`；设置 `state/settings.json`（`memory_inject` / `skills_inject` / `evolve_enabled` / `evolve_interval_s` / `distill_model` / `observation_retention_days`），`CODING_ASSISTANT_HERMES_MEMORY_INJECT` 作为首次默认；CLI 子命令 `status`、`skills`、`memory`、`evolve`；写存储用进程内锁串行化 | ✅ 24 项单测 + 10 项端到端（wiremock）通过，端到端连续 3 次通过；`target/debug/hermes-agent-server.exe` 已构建；手工对 mock 上游跑通中继 / SSE / 注入 / 管理 API / CLI |
+| TUI hermes 命令 | `crates/tui/src/commands/groups/core/hermes_store.rs`：`/hermes-skills [on\|off]`、`/hermes-memory [delete [user]]`、`/hermes-evolve`、`/hermes-status`（经管理 API；750 ms 连接超时、5 s 调用超时）；`llm_route::gateway_url` 共享地址解析；`localization` 新增 24 个 `MessageId` + 15 语言包 × 24 条翻译（全量翻译，占位符逐一核对） | 结果见 §11.5 |
+| A2/M4 会话级提示词历史 | `composer_history.rs`：`prompt_history/<session>.jsonl`（每会话 100 条 `SESSION_HISTORY_ENTRIES`，目录最多 200 个文件按 mtime 修剪）；`init.rs` 不再预载跨会话 `composer_history.jsonl`；`history_up` / `start_history_search` 首次使用或切换会话时读取当前会话文件；`submit_input` 同步写会话文件（全局文件仍写入但不再被回忆）；`/history` 列出、`/history clear` 清空（`crates/tui/src/commands/groups/core/history.rs`）；9 条文案 × 15 语言包 | 结果见 §11.5 |
+| 文档与登记 | `docs/LLM_GATEWAY.md` + `docs/zh_hans/LLM_GATEWAY.md` 重写；`docs/REBRAND.md` + `docs/zh_hans/REBRAND.md` 重写（更名清单、环境变量映射、占位域名、状态导入）；`docs/CONFIGURATION.md` 中英 `max_input_history` 条补会话级回忆与 `/history`；`docs/README.md`、`docs/zh_hans/README.md` 索引；`docs/features.toml` 新增 `hermes-self-evolution`、`session-prompt-history` 两行；`changes/hermes-self-evolution.md`、`changes/session-prompt-history.md`、`changes/coding-assistant-name.md`（`compile-changelog.py --check`：5 pending, all valid）；`config.example.toml` `[hermes]` 注释；`scripts/import-state.ps1` 新增（临时目录实测：`-WhatIf`、复制、跳过已存在、`.env` / `config.toml` 键改写、同目录拒绝）；`scripts/build-delivery.ps1` 自动打包 `hermes-agent-server.exe`；`scripts/smoke-delivery.ps1` 用 `serve --port 8001` 探测 `/hermes/health`；`scripts/smoke-hermes-relay.ps1` 新增真实服务阶段（共 8 阶段）；`crates/localization/src/tests.rs` 品牌断言补修（`CodingAssistant` → "Coding Assistant"），localization 54 passed | 文档 / 登记 ✅；冒烟 / 速查表结果见 §11.5 |
+
 

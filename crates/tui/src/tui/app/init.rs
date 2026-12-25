@@ -716,10 +716,9 @@ impl App {
             plugin_registry.as_ref(),
         );
 
-        // The recall cap applies from the first keystroke, not only after the
-        // first submit: the persisted file keeps its own larger cap (U01-m2).
-        let mut input_history = crate::composer_history::load_history();
-        input_history.drain(..input_history.len().saturating_sub(max_input_history));
+        // Up-arrow recalls this session only: `prompt_history/` is read when
+        // the recall keys are first used, never the older cross-session file.
+        let input_history = Vec::new();
         let mention_cwd = std::env::current_dir().ok();
         let start_remote_control = matches!(initial_input, Some(InitialInput::RemoteControl));
         let (initial_input_text, initial_input_cursor, auto_submit_initial_input) =

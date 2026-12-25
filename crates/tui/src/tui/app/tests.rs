@@ -2684,13 +2684,8 @@ fn submit_input_records_absolute_slash_path_as_message_history() {
 
 #[test]
 fn submit_input_recalls_slash_commands_and_persists_them_for_the_next_session() {
-    let _env_lock = lock_test_env();
-    let home = tempfile::tempdir().expect("isolated home");
-    let _home = EnvVarGuard::set("HOME", home.path());
-    let _profile = EnvVarGuard::set("USERPROFILE", home.path());
-    let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path().join(".coding-assistant"));
     let mut app = App::new(test_options(false), &Config::default());
-    app.input_history.clear();
+    app.set_current_session_id(Some("recall-session-a".to_string()));
     for input in ["/theme", "/theme", "/theme", "/compact", "/compact"] {
         app.input = input.to_string();
         app.cursor_position = input.chars().count();
@@ -2702,8 +2697,8 @@ fn submit_input_recalls_slash_commands_and_persists_them_for_the_next_session() 
     app.history_up();
     assert_eq!(app.input, "/theme");
 
-    crate::composer_history::flush_history_writer_for_tests(std::time::Duration::from_secs(5));
     let mut resumed = App::new(test_options(false), &Config::default());
+    resumed.set_current_session_id(Some("recall-session-a".to_string()));
     resumed.history_up();
     assert_eq!(resumed.input, "/compact");
     resumed.history_up();

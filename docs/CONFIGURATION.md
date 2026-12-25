@@ -2474,7 +2474,11 @@ Common settings keys:
   (`crates/tui/src/settings.rs:426`, default 100). `max_history` is the key
   name accepted by `/config set` and `settings.set()` (`settings.rs:1388`), not
   a settings.toml key — writing `max_history` into the file is silently
-  ignored.
+  ignored. Up-arrow and history search recall the current session only: each
+  session keeps up to 100 prompts in `prompt_history/<session>.jsonl` under the
+  Coding Assistant home, and `/history` lists them (`/history clear` empties
+  the file). The earlier cross-session `composer_history.jsonl` is still
+  written but no longer recalled by default.
 - `default_model` (model name override)
 
 `/task digest` (alias `/tasks digest`) renders the canonical Work Graph

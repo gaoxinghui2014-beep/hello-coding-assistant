@@ -921,7 +921,7 @@ fn zh_hans_constitution_copy_uses_charter_term() {
     }
 
     let setup_intro = tr(Locale::ZhHans, MessageId::SetupStepConstitutionWhy);
-    assert!(setup_intro.contains("CodingAssistant"));
+    assert!(setup_intro.contains("Coding Assistant"));
     assert!(setup_intro.contains("宪章"));
     assert!(!setup_intro.contains("代码"));
     // The romanized-brand guard lives on `setup_intro` above: the welcome

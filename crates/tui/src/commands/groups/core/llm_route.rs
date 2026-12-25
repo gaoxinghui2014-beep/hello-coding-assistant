@@ -108,6 +108,17 @@ fn persist(config_path: Option<PathBuf>, key: &str, value: &str) -> Result<Strin
     Ok(format!("{key} = {value}"))
 }
 
+/// The gateway address a Hermes command talks to: the one in use, or the one
+/// the configuration names.
+pub(super) fn gateway_url(config_path: Option<PathBuf>) -> Option<String> {
+    llm_gateway::status().gateway_url.or_else(|| {
+        match llm_gateway::plan(Some(LlmMode::Hermes), None, saved_table(config_path).as_ref()) {
+            Ok(RoutePlan::Hermes(gateway)) => Some(gateway.url().to_string()),
+            _ => None,
+        }
+    })
+}
+
 fn saved_line(
     presentation: &dyn CommandPresentationContext,
     setting: &str,
