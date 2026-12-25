@@ -83,16 +83,6 @@ fn history_path_with_home(home: Option<PathBuf>) -> Option<PathBuf> {
     Some(primary)
 }
 
-/// Read the persisted history into memory. Returns an empty vec if the
-/// file doesn't exist or can't be parsed — this is best-effort.
-#[must_use]
-pub fn load_history() -> Vec<String> {
-    let Some(path) = default_history_path() else {
-        return Vec::new();
-    };
-    load_history_from(&path)
-}
-
 fn load_history_from(path: &Path) -> Vec<String> {
     read_history_from(path).unwrap_or_else(|err| {
         tracing::warn!(

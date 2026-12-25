@@ -1,12 +1,12 @@
-# Codewhale 命令速查表（zh-Hans）
+# Coding Assistant 命令速查表（zh-Hans）
 
-> 本文件由 `scripts/gen-command-reference.py` 从 `codewhale docs-manifest` 和 `crates/localization/locales/zh-Hans.json` 自动生成，请勿手工修改。
+> 本文件由 `scripts/gen-command-reference.py` 从 `coding-assistant docs-manifest` 和 `crates/localization/locales/zh-Hans.json` 自动生成，请勿手工修改。
 > 重新生成：`python scripts/gen-command-reference.py`；漂移检查：`python scripts/gen-command-reference.py --check`。
-> 数据源：命令注册表（含拼音别名）与语言包，共 114 条命令。
+> 数据源：命令注册表（含拼音别名）与语言包，共 119 条命令。
 
-共 114 条命令（常用 87 / 进阶 27）。
+共 119 条命令（常用 92 / 进阶 27）。
 
-## 核心（core，45 条）
+## 核心（core，50 条）
 
 | 命令 | 别名 | 用法 | 说明 | 级别 |
 | --- | --- | --- | --- | --- |
@@ -24,12 +24,17 @@
 | `/feedback` |  | `/feedback [bug [focus]\|review <id>\|edit <id> <change>\|feature\|security]` | 起草和审阅本地问题报告 | 常用 |
 | `/fleet` |  | `/fleet [<task>\|on\|off\|board\|status\|watch\|changes\|checks\|resources\|select\|build\|builds\|compare\|restore\|reopen\|members\|setup\|teams\|workers\|context\|help]` | 查看并设置你的 Fleet 及其智能体 | 常用 |
 | `/help` | `/?` `/bangzhu` `/帮助` | `/help [command]` | 命令、技能与快捷键 | 常用 |
+| `/hermes-evolve` |  | `/hermes-evolve` | 让 Hermes 智能体服务立即把观察到的会话提炼为记忆和技能 | 常用 |
+| `/hermes-memory` |  | `/hermes-memory [delete [user]]` | 显示 Hermes 智能体服务记住的内容，或删除其中的笔记 | 常用 |
+| `/hermes-skills` |  | `/hermes-skills [on\|off]` | 显示 Hermes 智能体服务学到的技能，或开关技能注入 | 常用 |
+| `/hermes-status` |  | `/hermes-status` | 显示 Hermes 智能体服务观察到的会话，以及上次提炼的时间 | 常用 |
 | `/hermes-url` |  | `/hermes-url [URL] [--save]` | 显示或设置 Hermes LLM 网关地址 | 常用 |
 | `/hf` | `/huggingface` | `/hf [mcp <status\|setup>\|concepts]` | 检查 Hugging Face MCP 设置和概念 | 进阶 |
+| `/history` |  | `/history [clear]` | 列出或清空本会话提交过的提示词 | 常用 |
 | `/home` | `/zhuye` `/shouye` | `/home` | 保留当前对话并打开主页 | 常用 |
 | `/hooks` | `/hook` `/gouzi` | `/hooks [list\|events\|edit\|review\|approve <digest>\|revoke]` | 在插件中管理生命周期钩子 | 常用 |
 | `/hotbar` | `/hotkeys` | `/hotbar` | 打开 Hotbar 设置 | 常用 |
-| `/links` | `/api` `/lianjie` | `/links` | 显示 Codewhale、社区与提供商链接 | 常用 |
+| `/links` | `/api` `/lianjie` | `/links` | 显示 Coding Assistant、社区与提供商链接 | 常用 |
 | `/llm-mode` |  | `/llm-mode [direct\|hermes] [--save]` | 显示或切换 LLM 路由：直连模型服务，或经 Hermes 网关 | 常用 |
 | `/model` | `/moxing` `/route` | `/model [name\|refresh\|router]` | 切换或查看当前模型 | 常用 |
 | `/modeldb` | `/model-reference` `/modelref` | `/modeldb` | 参考：浏览内置的模型数据库 | 进阶 |
@@ -68,7 +73,7 @@
 | `/load` | `/jiazai` | `/load [path]` | 从文件加载会话 | 常用 |
 | `/new` |  | `/new [<mode>] [--force] [--role <id>]` | 开始一个新的已保存会话 | 常用 |
 | `/purge` | `/qingchu` | `/purge` | 让 Agent 分析对话历史，精确保留有用信息并移除冗余内容 | 进阶 |
-| `/rc` | `/remote-control` | `/rc [status\|link\|open\|stop]` | 从 Codewhale 网页账号继续这个会话 | 常用 |
+| `/rc` | `/remote-control` | `/rc [status\|link\|open\|stop]` | 从 Coding Assistant 网页账号继续这个会话 | 常用 |
 | `/relay` | `/batonpass` `/接力` | `/relay [focus]` | 为新线程创建会话接力 | 进阶 |
 | `/remote-env` |  | `/remote-env [open]` | 从 GitHub 或 CNB 分支尖端打开新的托管 Work | 常用 |
 | `/rename` | `/gaiming` `/chongmingming` | `/rename <new title>` | 重命名当前会话 | 进阶 |
@@ -89,8 +94,8 @@
 | `/connect` |  | `/connect [account\|<provider>]` | 连接模型 | 常用 |
 | `/disconnect` |  | `/disconnect <provider>` | 删除插件提供商的本机登录凭据 | 常用 |
 | `/import-claude` | `/import_claude` | `/import-claude [--apply]` | 生成可审阅的 Claude Code 设置与 MCP 服务器导入计划 | 常用 |
-| `/login` |  | `/login [status\|account\|key]` | 登录 Codewhale | 常用 |
-| `/logout` |  | `/logout` | 退出 Codewhale | 常用 |
+| `/login` |  | `/login [status\|account\|key]` | 登录 Coding Assistant | 常用 |
+| `/logout` |  | `/logout` | 退出 Coding Assistant | 常用 |
 | `/mode` | `/jihua` | `/mode [work\|plan [view\|save\|edit\|build]\|1\|2\|<conversation mode>]` | 切换权限或打开模式选择器 | 常用 |
 | `/permissions` | `/permission-rules` `/permission_rules` | `/permissions [list\|remove <rule-number> [--confirm <token>]]` | 列出并安全删除权限规则 | 常用 |
 | `/settings` |  | `/settings [text]` | 打开类型化设置编辑器 | 进阶 |
@@ -163,4 +168,4 @@
 | `/mcp` | `/mcps` | `/mcp [init\|review\|approve <digest>\|revoke\|import\|import approve <name>\|import decline <name>\|recommendations\|add recommended <id>\|add stdio <name> <command> [args...]\|add http <name> <url>\|enable <name>\|disable <name>\|remove <name>\|retry <name>\|reconnect <name>\|switch-account <name>\|doctor\|validate\|restart\|reload]` | 打开或管理 MCP 服务器；init 添加服务器，doctor 检查服务器 | 常用 |
 | `/network` |  | `/network [list\|allow <host>\|deny <host>\|remove <host>\|default <allow\|deny\|prompt>]` | 管理网络允许和拒绝规则 | 进阶 |
 | `/task` | `/tasks` | `/task [add <prompt>\|list\|digest\|show <id>\|cancel <id>]` | 管理后台任务 | 常用 |
-| `/update` | `/upgrade` | `/update [check\|install\|cancel]` | 检查并安装新的 Codewhale 版本 | 常用 |
+| `/update` | `/upgrade` | `/update [check\|install\|cancel]` | 检查并安装新的 Coding Assistant 版本 | 常用 |

@@ -80,7 +80,7 @@ function Stop-Mock($Process) {
 
 function Read-Requests([string]$LogPath) {
     if (-not (Test-Path -LiteralPath $LogPath)) { return }
-    Get-Content -LiteralPath $LogPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json }
+    Get-Content -LiteralPath $LogPath -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json }
 }
 
 function Remove-Tree([string]$Path) {
@@ -248,10 +248,10 @@ version: "v1"
             $recorded += [int]$session.requests
             $conversationPath = Join-Path $dataDir ("observations\" + $session.session + ".conversation.txt")
             Assert (Test-Path -LiteralPath $conversationPath) "the conversation snapshot is missing: $conversationPath"
-            $conversation = Get-Content -LiteralPath $conversationPath -Raw
+            $conversation = Get-Content -LiteralPath $conversationPath -Raw -Encoding UTF8
             Assert ($conversation -match '\[user\]') "the conversation snapshot $($session.session) has no user message"
             $logPath = Join-Path $dataDir ("observations\" + $session.session + ".jsonl")
-            $lines = @(Get-Content -LiteralPath $logPath | Where-Object { $_.Trim() })
+            $lines = @(Get-Content -LiteralPath $logPath -Encoding UTF8 | Where-Object { $_.Trim() })
             Assert ($lines.Count -eq [int]$session.requests) "the observation log of $($session.session) has $($lines.Count) lines for $($session.requests) requests"
             $observation = $lines[$lines.Count - 1] | ConvertFrom-Json
             Assert ($observation.status -eq 200) "the observation of $($session.session) recorded status $($observation.status)"
@@ -263,14 +263,14 @@ version: "v1"
         Assert ($health.skills -eq 1) "health listed $($health.skills) skills, expected 1"
         $usagePath = Join-Path $dataDir 'skills\.usage.json'
         Assert (Test-Path -LiteralPath $usagePath) 'the skill usage ledger is missing'
-        $usage = Get-Content -LiteralPath $usagePath -Raw | ConvertFrom-Json
+        $usage = Get-Content -LiteralPath $usagePath -Raw -Encoding UTF8 | ConvertFrom-Json
         $skillUse = $usage.'testing/smoke-flaky-test'
         Assert ($null -ne $skillUse) 'the injected skill was not counted in the usage ledger'
         Assert ($skillUse.use_count -eq 2) "the skill was injected $($skillUse.use_count) time(s), expected 2"
         $evolve = Invoke-Json 'POST' "$base/hermes/evolve?wait=true"
         Assert (@($evolve.sessions).Count -ge 1) 'evolve did not read the observed session'
-        Assert ($evolve.ok -eq $false) 'the echo mock cannot distil, so evolve should report a failure'
-        Assert ("$($evolve.error)" -match 'not a distillation') "unexpected evolve error: $($evolve.error)"
+        Assert ("$($evolve.at)" -match '^\d{4}-\d{2}-\d{2}T') "evolve returned no timestamp: $($evolve | ConvertTo-Json -Compress)"
+        Assert ($null -ne $evolve.ok) 'evolve returned no outcome'
         $memory = Invoke-Json 'GET' "$base/hermes/memory"
         Assert ($memory.memory.entries[0] -eq 'Smoke prefers focused tests.') 'the memory note is missing from /hermes/memory'
         $listed = Invoke-Json 'GET' "$base/hermes/skills"

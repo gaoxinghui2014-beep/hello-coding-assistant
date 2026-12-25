@@ -677,6 +677,30 @@ impl ComposerState {
         }
     }
 
+    fn clear_input_history_navigation(&mut self) {
+        self.history_index = None;
+        self.history_navigation_draft = None;
+    }
+}
+
+impl App {
+    /// Replace the in-memory recall list with the prompts typed in the current
+    /// session, read from `prompt_history/<session>.jsonl`. A session that is
+    /// not known yet (some tests, a session still being created) keeps the
+    /// in-memory list as it is.
+    fn sync_session_history(&mut self) {
+        if self.max_input_history == 0 {
+            self.input_history.clear();
+            return;
+        }
+        let Some(session) = self.current_session_id.as_deref() else {
+            return;
+        };
+        let mut entries = crate::composer_history::load_session_history(session);
+        entries.drain(..entries.len().saturating_sub(self.max_input_history));
+        self.input_history = entries;
+    }
+
     pub fn history_up(&mut self) {
         if self.history_index.is_none() {
             self.sync_session_history();
@@ -707,30 +731,6 @@ impl ComposerState {
         self.paste_burst.clear_after_explicit_paste();
     }
 
-    /// Replace the in-memory recall list with the prompts typed in the current
-    /// session, read from `prompt_history/<session>.jsonl`. A session that is
-    /// not known yet (some tests, a session still being created) keeps the
-    /// in-memory list as it is.
-    fn sync_session_history(&mut self) {
-        if self.max_input_history == 0 {
-            self.input_history.clear();
-            return;
-        }
-        let Some(session) = self.current_session_id.as_deref() else {
-            return;
-        };
-        let mut entries = crate::composer_history::load_session_history(session);
-        entries.drain(..entries.len().saturating_sub(self.max_input_history));
-        self.input_history = entries;
-    }
-
-    fn clear_input_history_navigation(&mut self) {
-        self.history_index = None;
-        self.history_navigation_draft = None;
-    }
-}
-
-impl App {
     pub fn insert_str(&mut self, text: &str) {
         self.insert_str_with_raw_mouse_recovery(text, true);
     }
