@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use coding_assistant_config::provider::WireFormat;
 use coding_assistant_models::MessageRequest;
 
@@ -82,7 +82,7 @@ impl CodingAssistantClient {
 
     /// Transport URL for a prepared Anthropic-compatible request, with the
     /// provider endpoint it replaces so the gateway can be told where to relay.
-    pub(super) fn messages_transport(&self, prepared_url: &str) -> (String, Option<&str>) {
+    pub(super) fn messages_transport<'a>(&self, prepared_url: &'a str) -> (String, Option<&'a str>) {
         let transport = self.messages_transport_url(prepared_url);
         let upstream = (transport != prepared_url).then_some(prepared_url);
         (transport, upstream)
